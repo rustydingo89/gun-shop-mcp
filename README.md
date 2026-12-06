@@ -106,8 +106,7 @@ uv run pytest
 
 The tests never touch a live service. FastBound and GunBroker calls go to `httpx.MockTransport`
 with invented records. FTP is a fake class, and every feed, list and record is synthetic. The
-GitHub Actions workflow is at [ci/github-actions.yml](ci/github-actions.yml). Copy it to
-`.github/workflows/ci.yml` to enable it.
+GitHub Actions workflow is at [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 ## Not legal advice
 

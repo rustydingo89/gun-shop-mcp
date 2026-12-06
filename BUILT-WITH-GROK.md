@@ -45,5 +45,4 @@ what that means, and what was *not* done. All dates are America/Chicago.
 - **No real distributor data.** The sample feeds are invented. They contain no real
   distributor's name, file layout, SKU or cost.
 - **No Grok Build cloud agent was used.** Anvil wrote everything directly on the box.
-- The CI workflow is under `ci/` and is not active. The token used for the repo could not write
-  workflow files. All checks were run locally.
+- The CI workflow lives in `.github/workflows/ci.yml` and runs lint and tests on Python 3.10–3.13.
