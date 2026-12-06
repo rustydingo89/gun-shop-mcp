@@ -21,6 +21,7 @@ from .config import (
     demo_enabled,
     env_flag,
     env_str,
+    is_placeholder,
     require_env,
 )
 from .doctor import Check, ServerSpec
@@ -42,6 +43,7 @@ __all__ = [
     "demo_enabled",
     "env_flag",
     "env_str",
+    "is_placeholder",
     "preview_or_send",
     "redact",
     "require_env",

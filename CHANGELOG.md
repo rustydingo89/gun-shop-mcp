@@ -37,6 +37,8 @@ A usability and robustness release, from walking the README as a new user on a c
 - Inputs are validated before any request: `YYYY-MM-DD` dates, bounded page sizes, text
   length limits, non-negative prices, ids in every filter.
 - Missing-setting messages name the variable, say where to set it, and point at demo mode.
+- Placeholder values copied from the example configs (`<your API key>`,
+  `/ABSOLUTE/PATH/TO/...`) are refused as unset, so they are never sent to a real API.
 - distributor-feed HTTPS downloads follow at most three redirects, refuse `http://`
   redirects, and drop the login when a redirect leaves the original host. Config mistakes
   (bad `skip_rows`, multi-character `delimiter`, unknown `encoding`, non-object entries) are

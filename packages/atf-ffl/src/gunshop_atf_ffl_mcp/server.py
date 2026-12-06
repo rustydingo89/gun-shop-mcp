@@ -36,8 +36,10 @@ from gunshop_mcp_common import (
     demo_enabled,
     env_flag,
     env_str,
+    is_placeholder,
     serve,
 )
+from gunshop_mcp_common.config import placeholder_error
 from gunshop_mcp_common.doctor import env_checks
 
 DEMO_DIR = Path(__file__).resolve().parent / "demo"
@@ -74,6 +76,9 @@ class Settings:
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
+        for name in ("ATF_FFL_DATA_DIR", "ATF_FFL_IMPORT_DIR", "ATF_FFL_ZCTA_FILE"):
+            if is_placeholder(env_str(name, None, env)):
+                raise placeholder_error(name)
         data = env_str("ATF_FFL_DATA_DIR", None, env)
         lookup = FFLLookup(Path(data).expanduser() if data else None)
         imp = env_str("ATF_FFL_IMPORT_DIR", None, env)

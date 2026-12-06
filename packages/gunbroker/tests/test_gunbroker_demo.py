@@ -84,3 +84,11 @@ def test_check():
     assert failed(check({}))
     assert not failed(check(DEMO))
     assert SPEC.smoke_tool == "search_listings"
+
+
+def test_example_placeholder_key_is_never_sent():
+    from gunshop_mcp_common import ConfigError
+
+    with pytest.raises(ConfigError, match="placeholder"):
+        Settings.from_env({"GUNBROKER_DEV_KEY": "<your GunBroker developer key>"})
+    assert failed(check({"GUNBROKER_DEV_KEY": "<your GunBroker developer key>"}))

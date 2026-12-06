@@ -51,8 +51,14 @@ What Anvil actually ran, and what it found:
 - **Found along the way:** httpx was logging full request URLs, query strings included, to
   stderr (so into client logs); a 429 on a write would have been retried; the distributor
   feed's HTTPS download followed any redirect with the login attached.
+- **One mistake, now guarded against.** While testing the placeholder client config
+  (`examples/clients/claude-desktop.json`), the gunbroker server sent the example text
+  `<your GunBroker developer key>` as its key to GunBroker's public sandbox API, and got
+  HTTP 401. No credential and no account were involved. Servers now refuse example
+  placeholders (`<...>` values and `/ABSOLUTE/PATH/TO` paths) before sending anything, and a
+  test launches that config to prove every server stays in setup mode.
 - **Fixed** as listed in [CHANGELOG.md](CHANGELOG.md), each with tests. The suite went from
-  60 to 137 tests.
+  60 to 140 tests.
 - `ffl-lookup` is pinned to tag `v0.1.0` (commit `81678f8`), because another job was changing
   ffl-lookup's main branch at the same time.
 
@@ -65,7 +71,9 @@ What Anvil actually ran, and what it found:
   Every FastBound test goes to a mock transport with invented ids, serials and contacts. The
   server reads only `FASTBOUND_MCP_*` variables, so it cannot pick up a key exported for
   another tool.
-- **No live GunBroker call was made.** Tests use a mock transport with invented listings.
+- **No live GunBroker call was made with a real key or account.** Tests use a mock transport
+  with invented listings. The single placeholder request described above is the only time
+  anything reached GunBroker's sandbox.
 - **The `--live` checks were never run against a real service.** They exist for operators; in
   this repo they are tested only against mock transports.
 - **The demo data is invented:** fake licensees in fake ZIP codes 00101-00112 (state `ZZ`), a

@@ -45,11 +45,13 @@ from gunshop_mcp_common import (
     demo_enabled,
     env_flag,
     env_str,
+    is_placeholder,
     preview_or_send,
     require_env,
     serve,
 )
 from gunshop_mcp_common import validate as v
+from gunshop_mcp_common.config import placeholder_error
 from gunshop_mcp_common.doctor import env_checks
 
 from . import demo as demo_data
@@ -114,6 +116,9 @@ class Settings:
                 "FASTBOUND_MCP_ACCOUNT should be your FastBound account number, digits only.",
                 variable="FASTBOUND_MCP_ACCOUNT",
             )
+        for name in ("FASTBOUND_MCP_AUDIT_USER", "FASTBOUND_MCP_BASE_URL"):
+            if is_placeholder(env_str(name, None, env)):
+                raise placeholder_error(name)
         base_url = env_str("FASTBOUND_MCP_BASE_URL", "https://cloud.fastbound.com", env)
         if not base_url.startswith("https://"):
             raise ConfigError(

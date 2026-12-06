@@ -73,7 +73,8 @@ distributor-feed-mcp --help
 ```
 
 atf-ffl also needs its library, pinned to the release these servers are tested with:
-`pip install "git+https://github.com/rustydingo89/ffl-lookup@v0.1.0"`.
+`pip install "git+https://github.com/rustydingo89/ffl-lookup@v0.1.0"`. With `uv pip`, add
+`--no-sources` so it does not apply the workspace's own source settings.
 
 ## Run and check
 

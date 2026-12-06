@@ -45,11 +45,13 @@ from gunshop_mcp_common import (
     demo_enabled,
     env_flag,
     env_str,
+    is_placeholder,
     preview_or_send,
     require_env,
     serve,
 )
 from gunshop_mcp_common import validate as v
+from gunshop_mcp_common.config import placeholder_error
 from gunshop_mcp_common.doctor import env_checks
 
 from . import demo as demo_data
@@ -119,6 +121,9 @@ class Settings:
                 "GUNBROKER_ENV must be sandbox or production (leave it unset for sandbox).",
                 variable="GUNBROKER_ENV",
             )
+        for name in ("GUNBROKER_USERNAME", "GUNBROKER_PASSWORD"):
+            if is_placeholder(env_str(name, None, env)):
+                raise placeholder_error(name)
         return cls(
             dev_key=require_env(
                 "GUNBROKER_DEV_KEY",

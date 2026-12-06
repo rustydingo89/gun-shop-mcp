@@ -277,3 +277,18 @@ def test_cli_list_config_and_doctor(capsys):
     assert cli.main(["doctor", "--demo"]) == 0
     out = capsys.readouterr().out
     assert out.count(": ready") == 4 and "FAIL" not in out
+
+
+def test_placeholders_from_example_configs_are_refused():
+    from gunshop_mcp_common import is_placeholder, require_env
+
+    assert is_placeholder("<your API key>") and is_placeholder("/ABSOLUTE/PATH/TO/feeds.json")
+    assert not is_placeholder("abc123") and not is_placeholder(None)
+    with pytest.raises(ConfigError, match="placeholder"):
+        require_env("DEMO_KEY", {"DEMO_KEY": "<your demo key>"})
+    checks = env_checks(
+        (EnvVar("DEMO_KEY", "a key", "yes", secret=True),),
+        {"DEMO_KEY": "<your demo key>"},
+        demo=False,
+    )
+    assert failed(checks)

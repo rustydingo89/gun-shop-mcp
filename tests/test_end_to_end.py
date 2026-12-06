@@ -103,3 +103,15 @@ async def test_streamable_http_transport():
     finally:
         proc.terminate()
         proc.wait(timeout=10)
+
+
+async def test_real_example_config_starts_every_api_server_in_setup_mode():
+    """Placeholder values must never be sent to a real API or used as paths."""
+    cfg = stdio_smoke.from_client_config(
+        ROOT / "examples" / "clients" / "claude-desktop.json", BASE_ENV
+    )
+    assert len(cfg) == 4
+    for script, params in cfg:
+        async with Client(params, read_timeout_seconds=60) as client:
+            tools = [t.name for t in (await client.list_tools()).tools]
+        assert tools == ["setup_help"], script

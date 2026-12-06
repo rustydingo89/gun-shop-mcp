@@ -42,6 +42,25 @@ class EnvVar:
     default: str = ""
 
 
+PLACEHOLDER_PATH = "/ABSOLUTE/PATH/TO"
+
+
+def is_placeholder(value: str | None) -> bool:
+    """True for example-config filler like ``<your API key>`` or ``/ABSOLUTE/PATH/TO/...``."""
+    if not value:
+        return False
+    v = value.strip()
+    return (v.startswith("<") and v.endswith(">")) or PLACEHOLDER_PATH in v
+
+
+def placeholder_error(name: str) -> ConfigError:
+    return ConfigError(
+        f"{name} still holds the placeholder from the example config. Replace it with your "
+        f'real value in the "env" block for this server, then restart the client. {DEMO_TIP}',
+        variable=name,
+    )
+
+
 def env_str(name: str, default: str | None = None, env: Mapping[str, str] | None = None):
     value = (env if env is not None else os.environ).get(name)
     return value.strip() if value and value.strip() else default
@@ -68,4 +87,6 @@ def require_env(
         holds = f" It should hold {what}." if what else ""
         tip = f" {DEMO_TIP}" if demo_tip else ""
         raise ConfigError(f"{name} is not set.{holds} {HOW_TO_SET}{tip}", variable=name)
+    if is_placeholder(value):
+        raise placeholder_error(name)
     return value

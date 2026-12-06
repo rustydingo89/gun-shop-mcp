@@ -12,7 +12,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from .config import DEMO_ENV, ConfigError, EnvVar, demo_enabled, env_str
+from .config import DEMO_ENV, ConfigError, EnvVar, demo_enabled, env_str, is_placeholder
 from .safety import redact
 
 ICONS = {"ok": "OK  ", "info": "INFO", "warn": "WARN", "error": "FAIL"}
@@ -64,7 +64,11 @@ def env_checks(variables: tuple, env: Mapping[str, str], *, demo: bool) -> list:
             elif var.required and var.required != "yes":
                 out.append(Check("info", f"{var.name} is not set (needed {var.required})."))
             continue
-        if var.secret:
+        if is_placeholder(value) and not demo:
+            out.append(
+                Check("error", f"{var.name} still holds the placeholder from the example config.")
+            )
+        elif var.secret:
             out.append(Check("ok", f"{var.name} is set (value hidden)."))
         else:
             out.append(Check("ok", f"{var.name} = {value}"))
