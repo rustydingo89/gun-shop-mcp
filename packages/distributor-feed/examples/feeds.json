@@ -1,0 +1,23 @@
+{
+  "feeds": {
+    "example-wholesale": {
+      "source": "feeds/example-wholesale.csv",
+      "columns": {"sku": "Item #", "upc": "UPC", "manufacturer": "Brand", "model": "Model",
+                  "description": "Desc", "category": "Category", "quantity": "Qty",
+                  "cost": "Dealer", "msrp": "MSRP", "map": "MAP"}
+    },
+    "sample-supply": {
+      "source": "feeds/sample-supply.txt",
+      "delimiter": "|",
+      "skip_rows": 1,
+      "columns": {"sku": "sku", "upc": "upc", "manufacturer": "mfr", "description": "desc",
+                  "quantity": "onhand", "cost": "price", "msrp": "retail", "map": "map_price"}
+    },
+    "remote-example": {
+      "source": "ftps://feeds.example.invalid/export/inventory.csv",
+      "username_env": "REMOTE_EXAMPLE_FEED_USER",
+      "password_env": "REMOTE_EXAMPLE_FEED_PASS",
+      "columns": {"sku": "SKU", "quantity": "QTY", "cost": "COST"}
+    }
+  }
+}
