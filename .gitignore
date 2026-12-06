@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+uv.lock
+# Never commit real data or credentials.
+.env
+*.env
+*.sqlite
+/data/
+feeds/
+!packages/distributor-feed/examples/feeds/
+*-ffl-list.csv
