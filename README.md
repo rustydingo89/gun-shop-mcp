@@ -76,6 +76,9 @@ atf-ffl also needs its library, pinned to the release these servers are tested w
 `pip install "git+https://github.com/rustydingo89/ffl-lookup@v0.2.0"`. With `uv pip`, add
 `--no-sources` so it does not apply the workspace's own source settings.
 
+Not on PyPI yet. The packages are ready for it (see [docs/releasing.md](docs/releasing.md)),
+and the plan is in [ROADMAP.md](ROADMAP.md).
+
 ## Run and check
 
 ```bash

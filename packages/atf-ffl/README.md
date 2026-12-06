@@ -91,7 +91,7 @@ uv run atf-ffl-mcp --transport streamable-http --port 8001
 ```
 
 Then ask things like "Which dealers within 30 miles of 00101 can take a transfer?" or "Is
-9-99-900-01-1A-90001 on the current list?" More in [docs/sample-prompts.md](../../docs/sample-prompts.md).
+9-99-900-01-1A-90001 on the current list?" More in [docs/sample-prompts.md](https://github.com/rustydingo89/gun-shop-mcp/blob/main/docs/sample-prompts.md).
 
 This package depends on ffl-lookup pinned to tag `v0.2.0`.
 

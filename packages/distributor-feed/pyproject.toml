@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
@@ -7,8 +7,32 @@ name = "gunshop-distributor-feed-mcp"
 version = "0.2.0"
 description = "MCP server that parses distributor inventory and price feeds (CSV over file, HTTPS or FTP)."
 requires-python = ">=3.10"
-license = { text = "MIT" }
-dependencies = ["gunshop-mcp-common"]
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "rustydingo89" }]
+keywords = ["mcp", "model-context-protocol", "ffl", "inventory", "distributor", "csv"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Other Audience",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Office/Business",
+]
+dependencies = ["gunshop-mcp-common>=0.2,<0.3"]
+
+[project.urls]
+Homepage = "https://github.com/rustydingo89/gun-shop-mcp"
+Documentation = "https://github.com/rustydingo89/gun-shop-mcp/tree/main/packages/distributor-feed#readme"
+Source = "https://github.com/rustydingo89/gun-shop-mcp"
+Issues = "https://github.com/rustydingo89/gun-shop-mcp/issues"
+Changelog = "https://github.com/rustydingo89/gun-shop-mcp/blob/main/CHANGELOG.md"
 
 [project.scripts]
 distributor-feed-mcp = "gunshop_distributor_feed_mcp.server:main"

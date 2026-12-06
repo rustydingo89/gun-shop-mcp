@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+**Packaging (ready for PyPI, not published)**
+- All five packages now carry full PyPI metadata: README as the long description, SPDX
+  `MIT` license with the license file included, author, keywords, classifiers and project
+  URLs. Links in the package READMEs are absolute so they work on PyPI.
+- Servers pin `gunshop-mcp-common>=0.2,<0.3`; the unneeded `allow-direct-references`
+  setting is gone (the ffl-lookup git source stays a dev-only uv source).
+- New `release.yml`: PyPI trusted publishing, manual-only and switched off until the
+  maintainer enables it. See [docs/releasing.md](docs/releasing.md).
+- CI builds every package, runs `twine check --strict`, and installs the servers from the
+  built wheels in a clean venv (like a PyPI user would) before running `doctor --demo`.
+
 ## 0.2.0 - 2026-12-06
 
 A usability and robustness release, from walking the README as a new user on a clean clone.

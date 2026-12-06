@@ -30,7 +30,7 @@ In an MCP client config, demo mode is `"env": {"GUNSHOP_DEMO": "1"}`. Demo resul
 
 A JSON file maps each feed's columns to the fields `sku` (required), `upc`, `manufacturer`,
 `model`, `description`, `category`, `quantity`, `cost`, `msrp` and `map`. See
-[examples/feeds.json](examples/feeds.json), which uses the two **fake** sample feeds in
+[examples/feeds.json](https://github.com/rustydingo89/gun-shop-mcp/blob/main/packages/distributor-feed/examples/feeds.json), which uses the two **fake** sample feeds in
 `examples/feeds/`:
 
 ```json
@@ -102,5 +102,5 @@ By hand:
 }
 ```
 
-More prompts: [docs/sample-prompts.md](../../docs/sample-prompts.md).
+More prompts: [docs/sample-prompts.md](https://github.com/rustydingo89/gun-shop-mcp/blob/main/docs/sample-prompts.md).
 

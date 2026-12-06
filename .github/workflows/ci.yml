@@ -35,3 +35,24 @@ jobs:
           for f in examples/clients/*.demo.json; do
             uv run python scripts/stdio_smoke.py --config "$f"
           done
+
+  package:
+    name: Package build (no upload)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
+      - run: uv build --all-packages -o dist
+      - run: uvx twine check --strict dist/*
+      - name: Install from the built wheels only, like a PyPI user would
+        run: |
+          # ffl-lookup is not on PyPI yet, so build its tagged release as a stand-in.
+          git clone -q --depth 1 --branch v0.2.0 https://github.com/rustydingo89/ffl-lookup "$RUNNER_TEMP/ffl-src"
+          uv build --wheel -o "$RUNNER_TEMP/ffl" "$RUNNER_TEMP/ffl-src"
+          uv venv "$RUNNER_TEMP/venv"
+          VIRTUAL_ENV="$RUNNER_TEMP/venv" uv pip install --no-sources \
+            --find-links dist --find-links "$RUNNER_TEMP/ffl" \
+            gunshop-atf-ffl-mcp gunshop-fastbound-mcp gunshop-gunbroker-mcp gunshop-distributor-feed-mcp
+          "$RUNNER_TEMP/venv/bin/gun-shop-mcp" doctor --demo

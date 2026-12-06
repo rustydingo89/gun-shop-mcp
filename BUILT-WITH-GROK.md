@@ -18,6 +18,7 @@ what that means, and what was *not* done. All dates are America/Chicago.
 | 2026-12-06 | Anvil reads FastBound's public OpenAPI spec and integration guide and GunBroker's public REST API help. Then it writes the shared package and the four servers on MCP Python SDK 2.x, each with in-process MCP client tests. |
 | 2026-12-06 | The owner's review makes the atf-ffl server private by default (no addresses unless an env var opts in) and makes the manual ATF download the primary path. Anvil applies both here and in `ffl-lookup`. |
 | 2026-12-06 | v0.2.0. The owner asks for every project to be walked as a user and made robust. Anvil follows the README on a clean clone, drives each server over real stdio and through client configs, fixes what it hits, and adds demo mode, checks, a config generator, a quickstart and sample prompts. |
+| 2026-12-06 | Week 1 of a weekly improvement cycle ([ROADMAP.md](ROADMAP.md)). A Grok Bot executor helper preps all five packages for PyPI: metadata, absolute README links, `uv build` plus `twine check --strict`, a clean-venv install from the built wheels in CI, and a switched-off trusted-publishing workflow. Nothing was uploaded; publishing is the owner's call. |
 
 ## How it was built
 
