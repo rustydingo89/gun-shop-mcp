@@ -14,4 +14,6 @@ uv.lock
 /data/
 feeds/
 !packages/distributor-feed/examples/feeds/
+# Real ATF data is never committed. The synthetic test fixture is tracked.
 *-ffl-list.csv
+!packages/atf-ffl/tests/fixtures/*-ffl-list.csv
