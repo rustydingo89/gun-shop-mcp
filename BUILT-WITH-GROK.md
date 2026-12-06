@@ -58,9 +58,11 @@ What Anvil actually ran, and what it found:
   placeholders (`<...>` values and `/ABSOLUTE/PATH/TO` paths) before sending anything, and a
   test launches that config to prove every server stays in setup mode.
 - **Fixed** as listed in [CHANGELOG.md](CHANGELOG.md), each with tests. The suite went from
-  60 to 140 tests.
-- `ffl-lookup` is pinned to tag `v0.1.0` (commit `81678f8`), because another job was changing
-  ffl-lookup's main branch at the same time.
+  60 to 142 tests.
+- `ffl-lookup` was pinned to tag `v0.1.0` while another job changed ffl-lookup's main branch,
+  then moved to tag `v0.2.0` (commit `66961ae`) once that release was out and the atf-ffl
+  tests passed against it. ffl-lookup 0.2 changed its cache format, so the atf-ffl server now
+  tells users with a 0.1 cache to run `ffl-lookup reindex`.
 
 ## What was not done
 

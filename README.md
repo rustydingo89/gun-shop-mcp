@@ -73,7 +73,7 @@ distributor-feed-mcp --help
 ```
 
 atf-ffl also needs its library, pinned to the release these servers are tested with:
-`pip install "git+https://github.com/rustydingo89/ffl-lookup@v0.1.0"`. With `uv pip`, add
+`pip install "git+https://github.com/rustydingo89/ffl-lookup@v0.2.0"`. With `uv pip`, add
 `--no-sources` so it does not apply the workspace's own source settings.
 
 ## Run and check
@@ -150,8 +150,13 @@ demo mode, and load the shipped client configs. The GitHub Actions workflow is a
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 `atf-ffl` depends on [ffl-lookup](https://github.com/rustydingo89/ffl-lookup) pinned to tag
-`v0.1.0` (in `packages/atf-ffl/pyproject.toml` and `uv.lock`), so changes on ffl-lookup's main
+`v0.2.0` (in `packages/atf-ffl/pyproject.toml` and `uv.lock`), so changes on ffl-lookup's main
 branch cannot break these servers until the pin is moved on purpose.
+
+**Upgrading from 0.1.0:** ffl-lookup 0.2 changed its cache format, so a cache built by
+0.1 reports "not ready" until it is rebuilt. Run `ffl-lookup reindex` with the same data
+folder, ask the assistant to run `refresh_list` with no file (it reindexes from the saved
+list), or import the list file again. The tools' error message says the same.
 
 ## Not legal advice
 

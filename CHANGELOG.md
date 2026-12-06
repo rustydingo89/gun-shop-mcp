@@ -49,7 +49,16 @@ A usability and robustness release, from walking the README as a new user on a c
 - The client config examples launch servers with `uv --directory ... run --all-packages`
   (or absolute paths), because the bare script names in 0.1.0 were not on a GUI client's
   `PATH` after `uv sync`.
-- **ffl-lookup is pinned to tag `v0.1.0`** instead of following its `main` branch.
+- **ffl-lookup is pinned to tag `v0.2.0`** (`ffl-lookup>=0.2,<0.3`) instead of following
+  its `main` branch, so releases are reproducible.
+- atf-ffl: a cache written by ffl-lookup 0.1 now gets its own error, naming
+  `ffl-lookup reindex`, and `refresh_list` with no file reindexes it from the saved list.
+  `list_status` and `--check` report it too.
+
+**Upgrading from 0.1.0:** ffl-lookup 0.2 changed its cache format, so a cache built by
+0.1 reports "not ready" until it is rebuilt. Run `ffl-lookup reindex` with the same data
+folder, ask the assistant to run `refresh_list` with no file (it reindexes from the saved
+list), or import the list file again. The tools' error message says the same.
 - `uv.lock` is committed and CI installs with `--locked`. CI runs on `ubuntu-24.04`.
 
 ## 0.1.0 - 2026-12-06

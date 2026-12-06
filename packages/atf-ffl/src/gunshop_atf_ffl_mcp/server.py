@@ -118,6 +118,19 @@ def _resolve_import(settings: Settings, name: str) -> Path:
     return path
 
 
+OLD_CACHE = (
+    "The FFL cache was built by an older ffl-lookup (0.1), and the cache format changed in "
+    "ffl-lookup 0.2, so it reports not ready. Rebuild it once: run `ffl-lookup reindex` "
+    "with the same data folder (ATF_FFL_DATA_DIR), or call refresh_list with no file to "
+    "reindex from the saved list, or import the list file again with refresh_list."
+)
+
+
+def _old_cache(status) -> bool:
+    """A cache file exists but was written by another ffl-lookup version."""
+    return not status.ready and "different version" in (getattr(status, "message", "") or "")
+
+
 def _zcta_for_refresh(settings: Settings) -> Path | None:
     """A local ZCTA Gazetteer if the operator supplied one, so refresh_list needs no download."""
     if settings.zcta_file:
@@ -150,6 +163,8 @@ def build_server(settings: Settings | None = None) -> MCPServer:
         except LookupInputError as exc:
             raise ToolError(str(exc)) from None
         except StoreError:
+            if _old_cache(ffl.status()):
+                raise ToolError(OLD_CACHE) from None
             raise ToolError(
                 "No FFL list is loaded yet. Ask the operator to download the monthly list from "
                 f"{ATF_PAGE}, save it in the import folder, then call refresh_list."
@@ -203,6 +218,8 @@ def build_server(settings: Settings | None = None) -> MCPServer:
         status.pop("path", None)
         if settings.demo:
             status["demo_data"] = True
+        if _old_cache(ffl.status()):
+            status["message"] = OLD_CACHE
         files = []
         if settings.import_dir.is_dir():
             files = sorted(p.name for p in settings.import_dir.glob("*.csv"))
@@ -221,7 +238,8 @@ def build_server(settings: Settings | None = None) -> MCPServer:
     def refresh_list(ffl_file: str | None = None) -> dict:
         """Rebuild the cache from a list file in the import folder (the normal path).
 
-        With no ffl_file, makes one plain direct-download attempt from atf.gov. ATF often
+        With no ffl_file: if the cache is from an older ffl-lookup, rebuilds it from the saved
+        list (reindex); otherwise makes one plain direct-download attempt from atf.gov. ATF often
         declines those; the error then explains the manual steps. A failed refresh keeps the
         current list.
         """
@@ -232,6 +250,12 @@ def build_server(settings: Settings | None = None) -> MCPServer:
             )
         path = _resolve_import(settings, ffl_file) if ffl_file else None
         zcta = _zcta_for_refresh(settings)
+        if path is None and _old_cache(ffl.status()):
+            try:
+                report = ffl.reindex(zcta_file=zcta)
+            except (FetchError, StoreError) as exc:
+                raise ToolError(f"Reindex failed: {exc}") from None
+            return {"updated": True, "reindexed": True, **report.to_dict()}
         try:
             report = ffl.update(ffl_file=path, zcta_file=zcta, min_rows=1000 if path else None)
         except (FetchError, StoreError) as exc:
@@ -256,7 +280,9 @@ def check(env: Mapping[str, str]) -> list:
         return out
     settings = Settings.from_env(env)
     status = FFLLookup(settings.data_dir).status()
-    if not status.ready:
+    if _old_cache(status):
+        out.append(Check("error", OLD_CACHE))
+    elif not status.ready:
         out.append(
             Check(
                 "warn",

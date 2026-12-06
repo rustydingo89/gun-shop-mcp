@@ -286,8 +286,8 @@ wheels = [
 
 [[package]]
 name = "ffl-lookup"
-version = "0.1.0"
-source = { git = "https://github.com/rustydingo89/ffl-lookup?tag=v0.1.0#81678f834068d56efa5730b37bd0072907f20344" }
+version = "0.2.0"
+source = { git = "https://github.com/rustydingo89/ffl-lookup?tag=v0.2.0#66961aece88ae29648da7269dcac8abf16e0f3af" }
 
 [[package]]
 name = "gun-shop-mcp"
@@ -323,7 +323,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "ffl-lookup", git = "https://github.com/rustydingo89/ffl-lookup?tag=v0.1.0" },
+    { name = "ffl-lookup", git = "https://github.com/rustydingo89/ffl-lookup?tag=v0.2.0" },
     { name = "gunshop-mcp-common", editable = "packages/common" },
 ]
 

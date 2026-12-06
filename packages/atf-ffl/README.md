@@ -93,5 +93,10 @@ uv run atf-ffl-mcp --transport streamable-http --port 8001
 Then ask things like "Which dealers within 30 miles of 00101 can take a transfer?" or "Is
 9-99-900-01-1A-90001 on the current list?" More in [docs/sample-prompts.md](../../docs/sample-prompts.md).
 
-This package depends on ffl-lookup pinned to tag `v0.1.0`.
+This package depends on ffl-lookup pinned to tag `v0.2.0`.
+
+**Upgrading from 0.1.0:** ffl-lookup 0.2 changed its cache format, so a cache built by
+0.1 reports "not ready" until it is rebuilt. Run `ffl-lookup reindex` with the same data
+folder, ask the assistant to run `refresh_list` with no file (it reindexes from the saved
+list), or import the list file again. The tools' error message says the same.
 
