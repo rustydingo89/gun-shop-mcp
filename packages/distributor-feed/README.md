@@ -15,6 +15,17 @@ all of them.
 | `price_lookup` | MSRP and MAP at each distributor, plus dealer cost if enabled (cheapest first). |
 | `diff_since_last` | New and dropped SKUs, back-in-stock and out-of-stock items, quantity and price changes since the previous load. |
 
+## Try it and check it
+
+```bash
+uv run distributor-feed-mcp --demo     # two fake feeds, already loaded, with yesterday's load for diffs
+uv run distributor-feed-mcp --check    # config file, each feed's source and login variables, state folder, cost setting
+```
+
+In an MCP client config, demo mode is `"env": {"GUNSHOP_DEMO": "1"}`. Demo results carry
+`"demo_data": true`. If a required setting is missing, the server still starts, with one tool,
+`setup_help`, that names the variable to set.
+
 ## Config
 
 A JSON file maps each feed's columns to the fields `sku` (required), `upc`, `manufacturer`,
@@ -44,6 +55,11 @@ Also per feed: `delimiter` (default `,`), `encoding` (default `utf-8-sig`) and `
 files with a title line. Relative paths are relative to the config file. Numbers like `$1,204.50`
 and `250+` are understood.
 
+Local file feeds load automatically the first time you ask about them. Remote feeds (HTTPS,
+FTP, FTPS) load when you call `load_feed`, so nothing is downloaded behind your back. HTTPS
+downloads time out after 120 seconds (15 to connect), follow at most three redirects, refuse
+a redirect to plain `http://`, and drop the login if a redirect leaves the original host.
+
 ## Environment
 
 | Variable | Default | Meaning |
@@ -51,6 +67,7 @@ and `250+` are understood.
 | `DISTRIBUTOR_FEED_CONFIG` | required | Path to the feeds JSON. |
 | `DISTRIBUTOR_FEED_STATE_DIR` | `~/.cache/gun-shop-mcp/distributor-feed` | Where loads are kept for diffs and restarts. |
 | `DISTRIBUTOR_FEED_SHOW_COST` | off | `1` includes dealer cost in results. |
+| `GUNSHOP_DEMO` | off | `1` uses two built-in fake feeds instead, with a "yesterday" load so `diff_since_last` has something to show. |
 | whatever `username_env` / `password_env` name | | Feed logins. They are never in the config file. |
 
 ## Safety notes
@@ -66,13 +83,17 @@ and `250+` are understood.
 - The sample feeds are invented: fake brands, fake SKUs, fake UPCs and made-up prices. No real
   distributor's file, format, name or cost is in this repo.
 
-## Use it with Grok Bot
+## Use it with Grok Bot or any MCP client
+
+`uv run gun-shop-mcp config distributor-feed` prints a ready entry with absolute paths for your machine.
+By hand:
 
 ```json
 {
   "mcpServers": {
     "distributor-feed": {
-      "command": "distributor-feed-mcp",
+      "command": "uv",
+      "args": ["--directory", "/ABSOLUTE/PATH/TO/gun-shop-mcp", "run", "--all-packages", "distributor-feed-mcp"],
       "env": {
         "DISTRIBUTOR_FEED_CONFIG": "/srv/feeds/feeds.json"
       }
@@ -80,3 +101,6 @@ and `250+` are understood.
   }
 }
 ```
+
+More prompts: [docs/sample-prompts.md](../../docs/sample-prompts.md).
+

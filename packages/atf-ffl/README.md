@@ -29,6 +29,17 @@ page. The supported path is manual:
 `refresh_list` without a file name makes one plain direct-download attempt. ATF often declines
 scripted downloads. When it does, the tool returns the manual steps and keeps the current list.
 
+## Try it and check it
+
+```bash
+uv run atf-ffl-mcp --demo     # 30 fake licensees in fake ZIPs 00101-00112 (state ZZ)
+uv run atf-ffl-mcp --check    # settings, list age, what is in the import folder, plus one local call
+```
+
+In an MCP client config, demo mode is `"env": {"GUNSHOP_DEMO": "1"}`. Demo results carry
+`"demo_data": true`. If a required setting is missing, the server still starts, with one tool,
+`setup_help`, that names the variable to set.
+
 ## Environment
 
 | Variable | Default | Meaning |
@@ -36,6 +47,11 @@ scripted downloads. When it does, the tool returns the manual steps and keeps th
 | `ATF_FFL_DATA_DIR` | `~/.cache/ffl-lookup` | Where the cache lives. |
 | `ATF_FFL_IMPORT_DIR` | `<data dir>/incoming` | The only folder `refresh_list` reads from. |
 | `ATF_FFL_SHOW_ADDRESSES` | off | `1` adds licensee name, street, ZIP, phone and mailing address to results. |
+| `ATF_FFL_ZCTA_FILE` | none | A local Census ZCTA Gazetteer file for `refresh_list`. Otherwise a `*_Gaz_zcta_national.*` file in the import folder is used, and otherwise ffl-lookup downloads it (once a year). |
+| `GUNSHOP_DEMO` | off | `1` searches a built-in list of 30 fake licensees instead. |
+
+The import folder is created when the server starts, so `list_status` can point at a folder
+that exists.
 
 ## Safety notes
 
@@ -48,16 +64,17 @@ scripted downloads. When it does, the tool returns the manual steps and keeps th
 - The ATF list does not show SOT/NFA status. Distances are ZIP-centroid estimates. Confirm a
   license with the dealer before shipping.
 
-## Use it with Grok Bot
+## Use it with Grok Bot or any MCP client
 
-Add the server to your MCP client's config. This generic `mcpServers` block works with Grok Bot
-and other MCP clients that launch stdio servers:
+`uv run gun-shop-mcp config atf-ffl` prints a ready entry with absolute paths for your machine.
+By hand:
 
 ```json
 {
   "mcpServers": {
     "atf-ffl": {
-      "command": "atf-ffl-mcp",
+      "command": "uv",
+      "args": ["--directory", "/ABSOLUTE/PATH/TO/gun-shop-mcp", "run", "--all-packages", "atf-ffl-mcp"],
       "env": {
         "ATF_FFL_DATA_DIR": "/srv/ffl-lookup",
         "ATF_FFL_IMPORT_DIR": "/srv/ffl-lookup/incoming"
@@ -70,8 +87,11 @@ and other MCP clients that launch stdio servers:
 Or run it over streamable HTTP and point the client at `http://127.0.0.1:8001/mcp`:
 
 ```bash
-atf-ffl-mcp --transport streamable-http --port 8001
+uv run atf-ffl-mcp --transport streamable-http --port 8001
 ```
 
-Then ask things like "Which dealers within 30 miles of 00144 can take a transfer?" or "Is
-9-01-077-03-3J-00091 on the current list?"
+Then ask things like "Which dealers within 30 miles of 00101 can take a transfer?" or "Is
+9-99-900-01-1A-90001 on the current list?" More in [docs/sample-prompts.md](../../docs/sample-prompts.md).
+
+This package depends on ffl-lookup pinned to tag `v0.1.0`.
+

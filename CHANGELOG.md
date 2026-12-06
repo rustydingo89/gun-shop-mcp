@@ -1,5 +1,55 @@
 # Changelog
 
+## 0.2.0 - 2026-12-06
+
+A usability and robustness release, from walking the README as a new user on a clean clone.
+
+### Added
+
+- **Demo mode for every server** (`GUNSHOP_DEMO=1` or `--demo`): built-in fake data, no
+  credentials, nothing sent anywhere. atf-ffl gets 30 fake licensees in fake ZIPs, fastbound
+  a fake A&D book, gunbroker fake listings and a fake seller, distributor-feed two fake feeds
+  with a "yesterday" load so `diff_since_last` has something to show. Results carry
+  `"demo_data": true`.
+- **Checks:** `<server> --check` (add `--live` for one read-only call to the real service)
+  and `gun-shop-mcp doctor` for every server at once. Secret values are never printed.
+- **`gun-shop-mcp config`** prints a ready-to-paste client config with absolute paths, for
+  Claude Desktop, Cursor (`mcpServers`) or VS Code (`servers`).
+- **Setup mode:** a server missing a required setting starts with one `setup_help` tool that
+  names the variable, instead of exiting. `--strict` keeps the old exit-with-status-2.
+- `--help` lists every environment variable a server reads; `--version`.
+- Copy-paste client configs in `examples/clients/`, a 5-minute quickstart
+  (`docs/quickstart.md`) and dealer prompts per server (`docs/sample-prompts.md`).
+- `scripts/stdio_smoke.py` launches each server over real stdio (or from a client config
+  file) and calls its read tools. CI runs it, and the doctor, on every push.
+- atf-ffl: `ATF_FFL_ZCTA_FILE`, or a Gazetteer file in the import folder, so `refresh_list`
+  can run without downloading the Census file. The import folder is created at startup.
+- distributor-feed: local file feeds load automatically on first use.
+- gunbroker: an expired access token triggers one fresh login and a retry.
+
+### Changed
+
+- API errors now say what to do: a 401 names the variables to check, a 429 says when to
+  retry, a timeout says so. Secrets stay redacted.
+- API calls have a 10-second connect timeout and a 30-second read timeout. Reads retry
+  HTTP 429/502/503/504 briefly, honoring `Retry-After` up to 10 seconds; writes are never
+  retried. FastBound calls are paced under its published 60 requests per minute.
+- Inputs are validated before any request: `YYYY-MM-DD` dates, bounded page sizes, text
+  length limits, non-negative prices, ids in every filter.
+- Missing-setting messages name the variable, say where to set it, and point at demo mode.
+- distributor-feed HTTPS downloads follow at most three redirects, refuse `http://`
+  redirects, and drop the login when a redirect leaves the original host. Config mistakes
+  (bad `skip_rows`, multi-character `delimiter`, unknown `encoding`, non-object entries) are
+  clear errors. An unreadable saved snapshot is reloaded instead of crashing. A missing config
+  file or unwritable state folder names the setting to fix.
+- HTTP request logging (which included query strings) is off, so search terms stay out of
+  client logs.
+- The client config examples launch servers with `uv --directory ... run --all-packages`
+  (or absolute paths), because the bare script names in 0.1.0 were not on a GUI client's
+  `PATH` after `uv sync`.
+- **ffl-lookup is pinned to tag `v0.1.0`** instead of following its `main` branch.
+- `uv.lock` is committed and CI installs with `--locked`. CI runs on `ubuntu-24.04`.
+
 ## 0.1.0 - 2026-12-06
 
 First release: shared `gunshop-mcp-common` package plus the atf-ffl, fastbound, gunbroker and

@@ -1,0 +1,58 @@
+{
+  "mcpServers": {
+    "atf-ffl": {
+      "command": "uv",
+      "args": [
+        "--directory",
+        "/ABSOLUTE/PATH/TO/gun-shop-mcp",
+        "run",
+        "--all-packages",
+        "atf-ffl-mcp"
+      ],
+      "env": {
+        "ATF_FFL_DATA_DIR": "/ABSOLUTE/PATH/TO/ffl-data"
+      }
+    },
+    "distributor-feed": {
+      "command": "uv",
+      "args": [
+        "--directory",
+        "/ABSOLUTE/PATH/TO/gun-shop-mcp",
+        "run",
+        "--all-packages",
+        "distributor-feed-mcp"
+      ],
+      "env": {
+        "DISTRIBUTOR_FEED_CONFIG": "/ABSOLUTE/PATH/TO/feeds.json"
+      }
+    },
+    "fastbound": {
+      "command": "uv",
+      "args": [
+        "--directory",
+        "/ABSOLUTE/PATH/TO/gun-shop-mcp",
+        "run",
+        "--all-packages",
+        "fastbound-mcp"
+      ],
+      "env": {
+        "FASTBOUND_MCP_ACCOUNT": "<your FastBound account number>",
+        "FASTBOUND_MCP_API_KEY": "<your FastBound API key>"
+      }
+    },
+    "gunbroker": {
+      "command": "uv",
+      "args": [
+        "--directory",
+        "/ABSOLUTE/PATH/TO/gun-shop-mcp",
+        "run",
+        "--all-packages",
+        "gunbroker-mcp"
+      ],
+      "env": {
+        "GUNBROKER_DEV_KEY": "<your GunBroker developer key>",
+        "GUNBROKER_ENV": "sandbox"
+      }
+    }
+  }
+}

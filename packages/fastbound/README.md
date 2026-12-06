@@ -30,6 +30,17 @@ Registered **only** when `FASTBOUND_ALLOW_WRITES=1`, and each one takes `confirm
 | `commit_disposition` | `POST Dispositions/{id}/Commit` |
 | `set_item_external_id` | `PUT Items/{id}/SetExternalId` |
 
+## Try it and check it
+
+```bash
+uv run fastbound-mcp --demo     # a fake A&D book: 6 items, 3 acquisitions, 2 dispositions, 4 contacts
+uv run fastbound-mcp --check    # settings (secrets hidden); add --live for one read-only call to get_account
+```
+
+In an MCP client config, demo mode is `"env": {"GUNSHOP_DEMO": "1"}`. Demo results carry
+`"demo_data": true`. If a required setting is missing, the server still starts, with one tool,
+`setup_help`, that names the variable to set.
+
 ## Environment
 
 | Variable | Required | Meaning |
@@ -38,7 +49,8 @@ Registered **only** when `FASTBOUND_ALLOW_WRITES=1`, and each one takes `confirm
 | `FASTBOUND_MCP_API_KEY` | yes | Your API key (Basic-auth password). |
 | `FASTBOUND_MCP_AUDIT_USER` | for writes | Email of an active user on the account, sent as `X-AuditUser`. |
 | `FASTBOUND_ALLOW_WRITES` | no | `1` registers the write tools. Off by default. |
-| `FASTBOUND_MCP_BASE_URL` | no | Default `https://cloud.fastbound.com`. |
+| `FASTBOUND_MCP_BASE_URL` | no | Default `https://cloud.fastbound.com`. Must be `https://`. |
+| `GUNSHOP_DEMO` | no | `1` uses a built-in fake account instead. Real `FASTBOUND_MCP_*` values are ignored. |
 
 The variables use a `FASTBOUND_MCP_` prefix on purpose. The server ignores a generic
 `FASTBOUND_API_KEY` that some other tool on the machine may have exported, so it only uses
@@ -60,17 +72,24 @@ credentials you set for it.
   server to a customer-facing assistant.
 - The API key never appears in tool output, and it is redacted from error messages.
   Ids are validated before they go into a URL.
-- FastBound allows 60 requests per minute per key.
+- FastBound allows 60 requests per minute per key. The server paces itself to stay under
+  that, retries a 429 or 5xx on reads briefly, and never retries a write.
+- Dates must be `YYYY-MM-DD` and text filters have a length limit; bad input is refused
+  before anything is sent.
 - No live FastBound call was made while building this server. The tests use a mock transport
   and invented records.
 
-## Use it with Grok Bot
+## Use it with Grok Bot or any MCP client
+
+`uv run gun-shop-mcp config fastbound` prints a ready entry with absolute paths for your machine.
+By hand:
 
 ```json
 {
   "mcpServers": {
     "fastbound": {
-      "command": "fastbound-mcp",
+      "command": "uv",
+      "args": ["--directory", "/ABSOLUTE/PATH/TO/gun-shop-mcp", "run", "--all-packages", "fastbound-mcp"],
       "env": {
         "FASTBOUND_MCP_ACCOUNT": "<your account number>",
         "FASTBOUND_MCP_API_KEY": "<your API key>"
@@ -82,3 +101,5 @@ credentials you set for it.
 
 Keep the key in your client's secret store if it has one, not in a shared file. To allow
 writes, add `"FASTBOUND_ALLOW_WRITES": "1"` and `"FASTBOUND_MCP_AUDIT_USER": "<email>"`.
+In demo mode with writes allowed, confirmed writes are answered with fake ids and not stored.
+

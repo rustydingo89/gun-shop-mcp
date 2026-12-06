@@ -17,6 +17,7 @@ what that means, and what was *not* done. All dates are America/Chicago.
 | 2026-12-06 | The owner asks for open-source MCP servers a small shop can use. Anvil first reshapes `ffl-lookup` into an importable library so a server can wrap it. |
 | 2026-12-06 | Anvil reads FastBound's public OpenAPI spec and integration guide and GunBroker's public REST API help. Then it writes the shared package and the four servers on MCP Python SDK 2.x, each with in-process MCP client tests. |
 | 2026-12-06 | The owner's review makes the atf-ffl server private by default (no addresses unless an env var opts in) and makes the manual ATF download the primary path. Anvil applies both here and in `ffl-lookup`. |
+| 2026-12-06 | v0.2.0. The owner asks for every project to be walked as a user and made robust. Anvil follows the README on a clean clone, drives each server over real stdio and through client configs, fixes what it hits, and adds demo mode, checks, a config generator, a quickstart and sample prompts. |
 
 ## How it was built
 
@@ -33,6 +34,28 @@ what that means, and what was *not* done. All dates are America/Chicago.
 - **One bug found by its own test.** A test of a failing FTP feed made a real connection
   attempt to an unreachable `.invalid` host and hung for two minutes. It now uses a fake.
 
+## The 0.2.0 walkthrough
+
+What Anvil actually ran, and what it found:
+
+- **Clean clone, README exactly.** `uv sync --all-packages` and each `--help` worked, but the
+  README's client config used bare script names (`"command": "atf-ffl-mcp"`), which are not on
+  a GUI client's `PATH` after `uv sync`. Without credentials, three servers exited at startup,
+  which a client shows only as a dead server. atf-ffl could not be tried at all without a real
+  monthly ATF list, and `refresh_list` needed a Census download even for a local file.
+- **Real stdio, real clients.** Each server was launched as a subprocess over stdio with the MCP
+  Python SDK client and with the MCP Inspector CLI (`@modelcontextprotocol/inspector --cli`),
+  tools were listed, and every read tool was called against demo fixtures. The shipped Claude
+  Desktop, Cursor and VS Code configs are launched the same way by `scripts/stdio_smoke.py`,
+  in CI too. One server was also driven over streamable HTTP.
+- **Found along the way:** httpx was logging full request URLs, query strings included, to
+  stderr (so into client logs); a 429 on a write would have been retried; the distributor
+  feed's HTTPS download followed any redirect with the login attached.
+- **Fixed** as listed in [CHANGELOG.md](CHANGELOG.md), each with tests. The suite went from
+  60 to 137 tests.
+- `ffl-lookup` is pinned to tag `v0.1.0` (commit `81678f8`), because another job was changing
+  ffl-lookup's main branch at the same time.
+
 ## What was not done
 
 - **No Grok API calls were made**, and none of these servers call one. They are built *by*
@@ -43,6 +66,11 @@ what that means, and what was *not* done. All dates are America/Chicago.
   server reads only `FASTBOUND_MCP_*` variables, so it cannot pick up a key exported for
   another tool.
 - **No live GunBroker call was made.** Tests use a mock transport with invented listings.
+- **The `--live` checks were never run against a real service.** They exist for operators; in
+  this repo they are tested only against mock transports.
+- **The demo data is invented:** fake licensees in fake ZIP codes 00101-00112 (state `ZZ`), a
+  fake A&D book, fake listings and sellers, fake feeds. None of it comes from a real shop,
+  distributor, FastBound account or GunBroker listing.
 - **No real distributor data.** The sample feeds are invented. They contain no real
   distributor's name, file layout, SKU or cost.
 - **No Grok Build cloud agent was used.** Anvil wrote everything directly on the box.

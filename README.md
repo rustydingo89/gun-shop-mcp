@@ -17,6 +17,25 @@ Here is what that adds up to at the counter: "Who can take a transfer within 30 
 buyer?", "Is serial FAKE0001 still in the book?", "What are Demo 1 pistols going for on
 GunBroker?", and "Which distributor has it in stock, and what changed since yesterday's feed?"
 
+## Try it in 5 minutes, no accounts needed
+
+Every server has a **demo mode** with built-in fake data: fake licensees in fake ZIP codes, a
+fake A&D book, fake GunBroker listings and fake distributor feeds. Nothing is sent anywhere.
+
+```bash
+git clone https://github.com/rustydingo89/gun-shop-mcp && cd gun-shop-mcp
+uv sync --all-packages                 # needs uv: https://docs.astral.sh/uv/
+uv run gun-shop-mcp doctor --demo      # all four servers: "ready", plus one real tool call each
+uv run gun-shop-mcp config --demo      # prints a ready-to-paste MCP client config
+```
+
+Paste the printed config into Claude Desktop, Cursor, Grok Bot or any MCP client, restart it,
+and ask "Which FFLs within 15 miles of ZIP 00101 can take a transfer?"
+
+- Step by step, including VS Code and switching to real data: [docs/quickstart.md](docs/quickstart.md)
+- Things to ask: [docs/sample-prompts.md](docs/sample-prompts.md)
+- Copy-paste client configs: [examples/clients](examples/clients)
+
 ## Shared rules
 
 Every server follows the same rules. They live in one shared package
@@ -37,60 +56,61 @@ Every server follows the same rules. They live in one shared package
 
 ## Install
 
-The repo is a [uv](https://docs.astral.sh/uv/) workspace:
+The repo is a [uv](https://docs.astral.sh/uv/) workspace. uv installs a matching Python if
+you do not have one.
 
 ```bash
 git clone https://github.com/rustydingo89/gun-shop-mcp && cd gun-shop-mcp
 uv sync --all-packages
-uv run atf-ffl-mcp --help
+uv run gun-shop-mcp list
 ```
 
-Or with pip, one server at a time:
+Or with pip, one server at a time (Python 3.10+):
 
 ```bash
 pip install ./packages/common ./packages/distributor-feed
 distributor-feed-mcp --help
 ```
 
-(atf-ffl also needs `pip install git+https://github.com/rustydingo89/ffl-lookup`.)
+atf-ffl also needs its library, pinned to the release these servers are tested with:
+`pip install "git+https://github.com/rustydingo89/ffl-lookup@v0.1.0"`.
 
-## Run
+## Run and check
 
 ```bash
-atf-ffl-mcp                                     # stdio (what most clients launch)
-atf-ffl-mcp --transport streamable-http --port 8001   # http://127.0.0.1:8001/mcp
+uv run atf-ffl-mcp                    # stdio (what most clients launch)
+uv run atf-ffl-mcp --demo             # built-in fake data, no settings needed
+uv run atf-ffl-mcp --check            # check the settings and make one local test call
+uv run fastbound-mcp --check --live   # also make one read-only call to the real service
+uv run atf-ffl-mcp --transport streamable-http --port 8001   # http://127.0.0.1:8001/mcp
+uv run gun-shop-mcp doctor            # check every server at once
 ```
+
+`<server> --help` lists every environment variable that server reads.
 
 HTTP mode binds to `127.0.0.1` and has no auth of its own. If you bind elsewhere, put it
 behind a proxy that authenticates callers.
 
-## Use it with Grok Bot
+## Connect an MCP client
 
-Add the servers you want to your MCP client's config. This is a generic `mcpServers` block. Each
-server's README lists its variables.
+The easy way: `uv run gun-shop-mcp config` prints an `mcpServers` block with absolute paths
+for your machine (`--demo` for demo mode, `--client vscode` for VS Code, or name the servers
+you want). By hand, each entry looks like this:
 
 ```json
 {
   "mcpServers": {
-    "atf-ffl": {
-      "command": "atf-ffl-mcp",
-      "env": { "ATF_FFL_DATA_DIR": "/srv/ffl-lookup" }
-    },
-    "distributor-feed": {
-      "command": "distributor-feed-mcp",
-      "env": { "DISTRIBUTOR_FEED_CONFIG": "/srv/feeds/feeds.json" }
-    },
-    "gunbroker": {
-      "command": "gunbroker-mcp",
-      "env": { "GUNBROKER_DEV_KEY": "<dev key>", "GUNBROKER_ENV": "sandbox" }
-    },
     "fastbound": {
-      "command": "fastbound-mcp",
+      "command": "uv",
+      "args": ["--directory", "/ABSOLUTE/PATH/TO/gun-shop-mcp", "run", "--all-packages", "fastbound-mcp"],
       "env": { "FASTBOUND_MCP_ACCOUNT": "<account number>", "FASTBOUND_MCP_API_KEY": "<api key>" }
     }
   }
 }
 ```
+
+Full copy-paste files for Claude Desktop, Cursor and VS Code are in
+[examples/clients](examples/clients). Each server's README lists its variables.
 
 For a client that connects over HTTP, run the server with `--transport streamable-http` and give
 the client the URL (`http://127.0.0.1:<port>/mcp`).
@@ -98,17 +118,39 @@ the client the URL (`http://127.0.0.1:<port>/mcp`).
 Keep the FastBound server, and any server with an opt-in turned on, away from customer-facing
 assistants.
 
+## When something is wrong
+
+- **A missing setting never crashes the server.** It prints one line naming the variable and
+  how to set it, then starts with a single `setup_help` tool, so your client shows the fix
+  instead of "server disconnected". Use `--strict` to exit with status 2 instead.
+- **Errors say what to do.** A rejected key names the variable to check; a rate limit says
+  when to retry; a timeout says so. Secret values are never shown.
+- **Calls are bounded.** API calls time out (10 s to connect, 30 s to answer), HTTP 429 and
+  503 are retried briefly with `Retry-After`, and FastBound calls stay under its published 60
+  per minute. Writes are never retried, so nothing is sent twice.
+- **Inputs are checked before anything is sent:** dates must be `YYYY-MM-DD`, page sizes are
+  bounded, text has a length limit, and ids are validated before they go into a URL.
+- **Request URLs stay out of logs.** Search terms can be names or serials, so HTTP request
+  logging is off.
+
 ## Development
 
 ```bash
-uv sync --all-packages
+uv sync --all-packages --locked
 uv run ruff check . && uv run ruff format --check .
 uv run pytest
+uv run python scripts/stdio_smoke.py   # launch each server over real stdio and call its tools
 ```
 
 The tests never touch a live service. FastBound and GunBroker calls go to `httpx.MockTransport`
 with invented records. FTP is a fake class, and every feed, list and record is synthetic. The
-GitHub Actions workflow is at [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+end-to-end tests launch the installed console scripts over real stdio and streamable HTTP in
+demo mode, and load the shipped client configs. The GitHub Actions workflow is at
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+
+`atf-ffl` depends on [ffl-lookup](https://github.com/rustydingo89/ffl-lookup) pinned to tag
+`v0.1.0` (in `packages/atf-ffl/pyproject.toml` and `uv.lock`), so changes on ffl-lookup's main
+branch cannot break these servers until the pin is moved on purpose.
 
 ## Not legal advice
 

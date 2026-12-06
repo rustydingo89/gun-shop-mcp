@@ -1,0 +1,56 @@
+{
+  "mcpServers": {
+    "atf-ffl": {
+      "command": "uv",
+      "args": [
+        "--directory",
+        "/ABSOLUTE/PATH/TO/gun-shop-mcp",
+        "run",
+        "--all-packages",
+        "atf-ffl-mcp"
+      ],
+      "env": {
+        "GUNSHOP_DEMO": "1"
+      }
+    },
+    "distributor-feed": {
+      "command": "uv",
+      "args": [
+        "--directory",
+        "/ABSOLUTE/PATH/TO/gun-shop-mcp",
+        "run",
+        "--all-packages",
+        "distributor-feed-mcp"
+      ],
+      "env": {
+        "GUNSHOP_DEMO": "1"
+      }
+    },
+    "fastbound": {
+      "command": "uv",
+      "args": [
+        "--directory",
+        "/ABSOLUTE/PATH/TO/gun-shop-mcp",
+        "run",
+        "--all-packages",
+        "fastbound-mcp"
+      ],
+      "env": {
+        "GUNSHOP_DEMO": "1"
+      }
+    },
+    "gunbroker": {
+      "command": "uv",
+      "args": [
+        "--directory",
+        "/ABSOLUTE/PATH/TO/gun-shop-mcp",
+        "run",
+        "--all-packages",
+        "gunbroker-mcp"
+      ],
+      "env": {
+        "GUNSHOP_DEMO": "1"
+      }
+    }
+  }
+}
