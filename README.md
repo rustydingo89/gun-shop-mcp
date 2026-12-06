@@ -161,6 +161,10 @@ branch cannot break these servers until the pin is moved on purpose.
 folder, ask the assistant to run `refresh_list` with no file (it reindexes from the saved
 list), or import the list file again. The tools' error message says the same.
 
+## Roadmap
+
+What's next, and what shipped each week: [ROADMAP.md](ROADMAP.md). Fixes and features land weekly with tests.
+
 ## Not legal advice
 
 These tools help you look things up and keep records. They do not decide whether a transfer is
