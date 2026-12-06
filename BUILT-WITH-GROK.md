@@ -36,7 +36,8 @@ what that means, and what was *not* done. All dates are America/Chicago.
 ## What was not done
 
 - **No Grok API calls were made**, and none of these servers call one. They are built *by*
-  Grok, not powered by it.
+  Grok, not powered by it. A 2026-12-06 check confirmed there is still no call to
+  `api.x.ai` in this repo, so no live xAI test was run here.
 - **No live FastBound call was made, and no FastBound account or key was used** at any point.
   Every FastBound test goes to a mock transport with invented ids, serials and contacts. The
   server reads only `FASTBOUND_MCP_*` variables, so it cannot pick up a key exported for
@@ -46,3 +47,9 @@ what that means, and what was *not* done. All dates are America/Chicago.
   distributor's name, file layout, SKU or cost.
 - **No Grok Build cloud agent was used.** Anvil wrote everything directly on the box.
 - The CI workflow lives in `.github/workflows/ci.yml` and runs lint and tests on Python 3.10–3.13.
+
+## Live test
+
+December 6, 2026 (America/Chicago). This repo has no runtime xAI / Grok API feature, so no
+live API call was made here. The servers talk to FastBound, GunBroker, a local ATF list or a
+distributor feed file; they do not call `api.x.ai`.
