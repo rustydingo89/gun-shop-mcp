@@ -51,6 +51,9 @@ FIELDS = (
 )
 NUMERIC = {"quantity", "cost", "msrp", "map"}
 MAX_BYTES = 200_000_000
+DOWNLOAD_TIMEOUT = 120.0  # seconds for a whole read; feeds can be large
+CONNECT_TIMEOUT = 15.0
+MAX_REDIRECTS = 3
 _NAME = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 
 
@@ -116,12 +119,18 @@ class Snapshot:
 def load_config(path: str | Path) -> dict:
     try:
         raw = json.loads(Path(path).read_text())
-    except (OSError, ValueError) as exc:
-        raise FeedError(f"Cannot read feed config {path}: {exc}") from None
+    except OSError as exc:
+        raise FeedError(f"Cannot read feed config {path}: {exc.strerror or exc}") from None
+    except ValueError as exc:
+        raise FeedError(f"Cannot read feed config {path}: it is not valid JSON ({exc}).") from None
+    if not isinstance(raw, dict):
+        raise FeedError(f'Cannot read feed config {path}: expected a JSON object with "feeds".')
     feeds = {}
     for name, spec in (raw.get("feeds") or {}).items():
         if not _NAME.match(name):
             raise FeedError(f"Feed name {name!r}: use lowercase letters, digits, - and _.")
+        if not isinstance(spec, dict):
+            raise FeedError(f"Feed {name!r} must be an object with source and columns.")
         if not spec.get("source") or not isinstance(spec.get("columns"), dict):
             raise FeedError(f"Feed {name!r} needs a source and a columns mapping.")
         unknown = set(spec["columns"]) - set(FIELDS)
@@ -129,6 +138,13 @@ def load_config(path: str | Path) -> dict:
             raise FeedError(f"Feed {name!r}: unknown columns {sorted(unknown)}; use {FIELDS}.")
         if "sku" not in spec["columns"]:
             raise FeedError(f"Feed {name!r}: the columns mapping needs a sku column.")
+        try:
+            skip_rows = int(spec.get("skip_rows", 0))
+        except (TypeError, ValueError):
+            raise FeedError(f"Feed {name!r}: skip_rows must be a whole number.") from None
+        delimiter = spec.get("delimiter", ",")
+        if not isinstance(delimiter, str) or len(delimiter) != 1:
+            raise FeedError(f'Feed {name!r}: delimiter must be one character, like "," or "|".')
         source = spec["source"]
         if "://" not in source and not Path(source).is_absolute():
             source = str(Path(path).resolve().parent / source)  # relative to the config file
@@ -136,11 +152,11 @@ def load_config(path: str | Path) -> dict:
             name=name,
             source=source,
             columns=spec["columns"],
-            delimiter=spec.get("delimiter", ","),
+            delimiter=delimiter,
             encoding=spec.get("encoding", "utf-8-sig"),
             username_env=spec.get("username_env"),
             password_env=spec.get("password_env"),
-            skip_rows=int(spec.get("skip_rows", 0)),
+            skip_rows=skip_rows,
         )
     if not feeds:
         raise FeedError("The feed config lists no feeds.")
@@ -174,21 +190,13 @@ def fetch_bytes(
             raise FeedError(f"{cfg.name}: cannot read {path.name}: {exc.strerror}") from None
     user, pw = _creds(cfg, env)
     if scheme == "https":
-        auth = (user, pw) if user and pw else None
-        try:
-            with httpx.Client(transport=http_transport, timeout=120, follow_redirects=True) as c:
-                resp = c.get(cfg.source, auth=auth)
-        except httpx.HTTPError as exc:
-            raise FeedError(f"{cfg.name}: download failed ({type(exc).__name__}).") from None
-        if resp.status_code != 200:
-            raise FeedError(f"{cfg.name}: download returned HTTP {resp.status_code}.")
-        return resp.content
+        return _https_get(cfg, user, pw, http_transport)
     if scheme in ("ftp", "ftps"):
         factory = ftp_factory or (ftplib.FTP_TLS if scheme == "ftps" else ftplib.FTP)
         buf = io.BytesIO()
         try:
             ftp = factory()
-            ftp.connect(url.hostname, url.port or 21, timeout=120)
+            ftp.connect(url.hostname, url.port or 21, timeout=DOWNLOAD_TIMEOUT)
             ftp.login(user or "anonymous", pw or "")
             if scheme == "ftps":
                 ftp.prot_p()
@@ -201,6 +209,52 @@ def fetch_bytes(
     if scheme == "http":
         raise FeedError(f"{cfg.name}: plain http is not allowed; use https.")
     raise FeedError(f"{cfg.name}: unsupported source scheme {scheme!r}.")
+
+
+def _https_get(cfg: FeedConfig, user, pw, http_transport) -> bytes:
+    """GET over HTTPS. Redirects are followed only to https URLs, at most a few hops, and the
+    login is dropped if a redirect leaves the original host."""
+    url = cfg.source
+    host = urlparse(url).hostname
+    timeout = httpx.Timeout(DOWNLOAD_TIMEOUT, connect=CONNECT_TIMEOUT)
+    with httpx.Client(transport=http_transport, timeout=timeout, follow_redirects=False) as c:
+        for _ in range(MAX_REDIRECTS + 1):
+            same_host = urlparse(url).hostname == host
+            auth = (user, pw) if user and pw and same_host else None
+            try:
+                resp = c.get(url, auth=auth)
+            except httpx.TimeoutException:
+                raise FeedError(
+                    f"{cfg.name}: the download timed out (no answer within "
+                    f"{DOWNLOAD_TIMEOUT:g} seconds). Try load_feed again later."
+                ) from None
+            except httpx.HTTPError as exc:
+                raise FeedError(
+                    f"{cfg.name}: download failed ({type(exc).__name__}). Check the network "
+                    "and the feed's source URL."
+                ) from None
+            if resp.is_redirect:
+                nxt = str(resp.next_request.url) if resp.next_request else ""
+                if not nxt.startswith("https://"):
+                    raise FeedError(f"{cfg.name}: the server redirected to a non-https URL.")
+                url = nxt
+                continue
+            break
+        else:
+            raise FeedError(f"{cfg.name}: too many redirects.")
+    if resp.status_code in (401, 403):
+        names = " and ".join(n for n in (cfg.username_env, cfg.password_env) if n)
+        hint = f" Check {names}." if names else " The feed may need username_env/password_env."
+        raise FeedError(f"{cfg.name}: download returned HTTP {resp.status_code}.{hint}")
+    if resp.status_code != 200:
+        raise FeedError(f"{cfg.name}: download returned HTTP {resp.status_code}.")
+    if len(resp.content) > MAX_BYTES:
+        raise FeedError(f"{cfg.name}: download is larger than {MAX_BYTES} bytes.")
+    return resp.content
+
+
+def is_local(cfg: FeedConfig) -> bool:
+    return urlparse(cfg.source).scheme.lower() in ("", "file")
 
 
 def _number(value: str, integer: bool):
@@ -217,7 +271,10 @@ def _number(value: str, integer: bool):
 
 def parse(cfg: FeedConfig, data: bytes) -> dict:
     """Parse CSV bytes into ``{sku: Item}`` using the feed's column mapping."""
-    text = data.decode(cfg.encoding, errors="replace")
+    try:
+        text = data.decode(cfg.encoding, errors="replace")
+    except LookupError:
+        raise FeedError(f"{cfg.name}: unknown encoding {cfg.encoding!r}.") from None
     lines = io.StringIO(text)
     for _ in range(cfg.skip_rows):
         lines.readline()

@@ -1,10 +1,12 @@
 [project]
 name = "gun-shop-mcp"
-version = "0.1.0"
+version = "0.2.0"
 description = "Open-source MCP servers for running a small gun shop."
 requires-python = ">=3.10"
 license = { text = "MIT" }
 dependencies = []
+
+# The servers themselves are the workspace members in packages/.
 
 [dependency-groups]
 dev = ["pytest>=8", "pytest-asyncio>=0.23", "anyio>=4", "ruff>=0.5"]
@@ -23,9 +25,10 @@ gunshop-gunbroker-mcp = { workspace = true }
 gunshop-distributor-feed-mcp = { workspace = true }
 
 [tool.pytest.ini_options]
-testpaths = ["packages"]
+testpaths = ["packages", "tests"]
 addopts = "-q --import-mode=importlib"
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 100
@@ -41,3 +44,4 @@ known-first-party = ["gunshop_mcp_common", "gunshop_atf_ffl_mcp", "gunshop_fastb
 
 [tool.ruff.lint.per-file-ignores]
 "packages/*/tests/*" = ["S"]
+"tests/*" = ["S"]

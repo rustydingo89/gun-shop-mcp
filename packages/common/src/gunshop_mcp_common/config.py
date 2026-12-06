@@ -1,15 +1,45 @@
-"""Environment-variable configuration. Values are read only when a server is built."""
+"""Environment-variable configuration. Values are read only when a server is built.
+
+Every message here names the variable and how to set it, and never repeats its value.
+"""
 
 from __future__ import annotations
 
 import os
 from collections.abc import Mapping
+from dataclasses import dataclass
 
 TRUE = {"1", "true", "yes", "on"}
+DEMO_ENV = "GUNSHOP_DEMO"
+
+HOW_TO_SET = (
+    'Add it to the "env" block for this server in your MCP client config '
+    "(or export it in the shell that starts the server)."
+)
+DEMO_TIP = (
+    f"To try the server with fake demo data and no credentials, set {DEMO_ENV}=1 "
+    "or run it with --demo."
+)
 
 
 class ConfigError(RuntimeError):
-    """A required setting is missing. The message names the variable, never its value."""
+    """A required setting is missing or invalid. The message names the variable, never its value."""
+
+    def __init__(self, message: str, *, variable: str | None = None):
+        super().__init__(message)
+        self.variable = variable
+
+
+@dataclass(frozen=True)
+class EnvVar:
+    """One environment variable a server reads. Used for --help, --check and config examples."""
+
+    name: str
+    description: str
+    required: str = ""  # "" (optional), "yes", or when, e.g. "for writes"
+    secret: bool = False
+    example: str = ""
+    default: str = ""
 
 
 def env_str(name: str, default: str | None = None, env: Mapping[str, str] | None = None):
@@ -21,8 +51,21 @@ def env_flag(name: str, env: Mapping[str, str] | None = None) -> bool:
     return (env_str(name, "", env) or "").lower() in TRUE
 
 
-def require_env(name: str, env: Mapping[str, str] | None = None) -> str:
+def demo_enabled(env: Mapping[str, str] | None = None) -> bool:
+    """True when ``GUNSHOP_DEMO`` is on: servers then use built-in fake data and no credentials."""
+    return env_flag(DEMO_ENV, env)
+
+
+def require_env(
+    name: str,
+    env: Mapping[str, str] | None = None,
+    *,
+    what: str | None = None,
+    demo_tip: bool = True,
+) -> str:
     value = env_str(name, None, env)
     if not value:
-        raise ConfigError(f"Set the {name} environment variable.")
+        holds = f" It should hold {what}." if what else ""
+        tip = f" {DEMO_TIP}" if demo_tip else ""
+        raise ConfigError(f"{name} is not set.{holds} {HOW_TO_SET}{tip}", variable=name)
     return value

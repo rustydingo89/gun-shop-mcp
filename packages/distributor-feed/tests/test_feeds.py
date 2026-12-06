@@ -137,8 +137,15 @@ async def test_tools_listed(work):
     } == set(names)
 
 
-async def test_search_before_load(work):
-    assert "load_feed" in error_text(await call(make(work), "search_items", {"query": "demo"}))
+async def test_local_feeds_load_on_first_use(work):
+    out = payload(await call(make(work), "search_items", {"query": "demo"}))
+    assert out["total"] >= 2  # loaded without an explicit load_feed
+    assert (work / "state" / "example-wholesale.json").is_file()
+
+
+async def test_remote_feed_still_needs_load_feed(work):
+    r = await call(make(work), "check_stock", {"sku": "R-1", "feed": "remote-example"})
+    assert "load_feed" in error_text(r)
 
 
 async def test_load_search_stock_price_hides_cost(work):

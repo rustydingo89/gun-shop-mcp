@@ -16,11 +16,13 @@ Environment:
 ``GUNBROKER_USERNAME``      only for tools that need your account
 ``GUNBROKER_PASSWORD``      only for tools that need your account
 ``GUNBROKER_ALLOW_WRITES``  ``1`` to register listing-management tools (off by default)
+``GUNSHOP_DEMO``            ``1`` to use built-in fake listings instead (no credentials)
 """
 
 from __future__ import annotations
 
 import json
+import os
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -34,14 +36,23 @@ from mcp.types import ToolAnnotations
 from gunshop_mcp_common import (
     ApiClient,
     ApiError,
+    Check,
     ConfigError,
+    EnvVar,
+    ServerSpec,
     WritePreview,
+    __version__,
+    demo_enabled,
     env_flag,
     env_str,
     preview_or_send,
     require_env,
     serve,
 )
+from gunshop_mcp_common import validate as v
+from gunshop_mcp_common.doctor import env_checks
+
+from . import demo as demo_data
 
 BASE_URLS = {
     "sandbox": "https://api.sandbox.gunbroker.com/v1",
@@ -50,6 +61,19 @@ BASE_URLS = {
 READ = ToolAnnotations(readOnlyHint=True, openWorldHint=True)
 WRITE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True)
 MAX_PAGE = 100
+ENV = (
+    EnvVar(
+        "GUNBROKER_DEV_KEY",
+        "your GunBroker developer key",
+        "yes",
+        secret=True,
+        example="<your GunBroker developer key>",
+    ),
+    EnvVar("GUNBROKER_ENV", "sandbox or production", default="sandbox"),
+    EnvVar("GUNBROKER_USERNAME", "GunBroker username", "for your own listings", secret=True),
+    EnvVar("GUNBROKER_PASSWORD", "GunBroker password", "for your own listings", secret=True),
+    EnvVar("GUNBROKER_ALLOW_WRITES", "1 registers the listing-management tools", default="off"),
+)
 CONDITIONS = {"new": 1, "new old stock": 2, "used": 3}
 # Fields edit_listing may change. Everything else on a live listing is left alone.
 EDITABLE = {
@@ -70,6 +94,9 @@ own listings) need the operator's GunBroker login in the environment. Listing-ma
 tools exist only if the operator enabled them; each returns a preview first, and sends only
 when called again with confirm=true after the user approves."""
 
+DEMO_NOTE = """DEMO MODE: these are built-in fake GunBroker listings. Every listing, seller and
+price is invented, and writes are not stored. Say so when you show results."""
+
 
 @dataclass
 class Settings:
@@ -78,22 +105,42 @@ class Settings:
     username: str | None = None
     password: str | None = None
     allow_writes: bool = False
+    demo: bool = False
 
     @property
     def base_url(self) -> str:
-        return BASE_URLS[self.environment]
+        return demo_data.BASE_URL if self.demo else BASE_URLS[self.environment]
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
         environment = (env_str("GUNBROKER_ENV", "sandbox", env) or "sandbox").lower()
         if environment not in BASE_URLS:
-            raise ConfigError("GUNBROKER_ENV must be sandbox or production.")
+            raise ConfigError(
+                "GUNBROKER_ENV must be sandbox or production (leave it unset for sandbox).",
+                variable="GUNBROKER_ENV",
+            )
         return cls(
-            dev_key=require_env("GUNBROKER_DEV_KEY", env),
+            dev_key=require_env(
+                "GUNBROKER_DEV_KEY",
+                env,
+                what="your GunBroker developer key (request one from GunBroker's API program)",
+            ),
             environment=environment,
             username=env_str("GUNBROKER_USERNAME", None, env),
             password=env_str("GUNBROKER_PASSWORD", None, env),
             allow_writes=env_flag("GUNBROKER_ALLOW_WRITES", env),
+        )
+
+    @classmethod
+    def demo_settings(cls, env: Mapping[str, str] | None = None) -> Settings:
+        """Fake listings and a fake seller login. Real GUNBROKER_* values are ignored."""
+        return cls(
+            dev_key="demo-devkey-not-secret",
+            environment="sandbox",
+            username=demo_data.DEMO_USER,
+            password="demo-password-not-secret",  # noqa: S106 - fake, demo only
+            allow_writes=env_flag("GUNBROKER_ALLOW_WRITES", env),
+            demo=True,
         )
 
 
@@ -133,25 +180,41 @@ def summarize(item: dict) -> dict:
     }
 
 
+def _mark(out: dict, data: Any) -> dict:
+    if isinstance(data, dict) and data.get("demo_data"):
+        return {"demo_data": True, **out}
+    return out
+
+
 def build_server(
     settings: Settings | None = None, transport: httpx.AsyncBaseTransport | None = None
 ) -> MCPServer:
     settings = settings or Settings.from_env()
+    if settings.demo and transport is None:
+        transport = demo_data.transport()
     secrets = [s for s in (settings.dev_key, settings.password) if s]
     api = ApiClient(
         settings.base_url,
         headers={"X-DevKey": settings.dev_key},
         secrets=secrets,
         transport=transport,
+        service="GunBroker",
+        credentials_hint="GUNBROKER_DEV_KEY (and GUNBROKER_ENV: sandbox keys do not work in "
+        "production)",
     )
     token: dict = {}
-    server = MCPServer("gunbroker", version="0.1.0", instructions=INSTRUCTIONS)
+    instructions = DEMO_NOTE + "\n\n" + INSTRUCTIONS if settings.demo else INSTRUCTIONS
+    server = MCPServer("gunbroker", version=__version__, instructions=instructions)
 
     async def access_token() -> str:
         if token.get("value"):
             return token["value"]
         if not (settings.username and settings.password):
-            raise ToolError("This tool needs GUNBROKER_USERNAME and GUNBROKER_PASSWORD.")
+            raise ToolError(
+                "This tool works on your own GunBroker account, so it needs GUNBROKER_USERNAME "
+                'and GUNBROKER_PASSWORD. Add both to the "env" block for this server in '
+                "your MCP client config, then restart the client."
+            )
         try:
             got = await api.request(
                 "POST",
@@ -159,20 +222,28 @@ def build_server(
                 json={"Username": settings.username, "Password": settings.password},
             )
         except ApiError as exc:
-            raise ToolError(f"GunBroker login failed: {exc}") from None
+            raise ToolError(
+                f"GunBroker login failed: {exc} Check GUNBROKER_USERNAME and GUNBROKER_PASSWORD."
+            ) from None
         value = got.get("accessToken") or got.get("AccessToken")
         if not value:
             raise ToolError("GunBroker login returned no access token.")
-        api._secrets.append(value)
+        api.add_secret(value)
         token["value"] = value
         return value
 
     async def get(path: str, params: dict | None = None, auth: bool = False) -> Any:
         headers = {"X-AccessToken": await access_token()} if auth else None
         try:
-            return await api.get(path, params=params, headers=headers)
+            data = await api.get(path, params=params, headers=headers)
         except ApiError as exc:
+            if auth and exc.status == 401 and token.pop("value", None):
+                # The access token expired: log in again once.
+                return await get(path, params, auth)
             raise ToolError(str(exc)) from None
+        if settings.demo and isinstance(data, dict):
+            data = {"demo_data": True, **data}
+        return data
 
     @server.tool(annotations=READ)
     async def search_listings(
@@ -186,7 +257,17 @@ def build_server(
         page_size: int = 25,
         page_index: int = 1,
     ) -> dict:
-        """Search live GunBroker listings. condition: new, new old stock or used."""
+        """Search live GunBroker listings. condition: new, new old stock or used.
+
+        Example: keywords="Example Arms Demo 1", buy_now_only=true, max_price=250.
+        Prices are in US dollars. page_size is 1-100; page_index starts at 1.
+        """
+        keywords = v.text(keywords, "keywords")
+        upc = v.text(upc, "upc", max_len=20)
+        min_price = v.money(min_price, "min_price")
+        max_price = v.money(max_price, "max_price")
+        if min_price is not None and max_price is not None and min_price > max_price:
+            raise ToolError("min_price is more than max_price.")
         if not (keywords or category_id or upc):
             raise ToolError("Give keywords, a category_id or a UPC.")
         cond = None
@@ -204,16 +285,17 @@ def build_server(
                 "BuyNowOnly": "true" if buy_now_only else None,
                 "Condition": cond,
                 "UPC": upc,
-                "PageSize": max(1, min(int(page_size), MAX_PAGE)),
-                "PageIndex": max(1, int(page_index)),
+                "PageSize": v.bounded_int(page_size, "page_size", 1, MAX_PAGE),
+                "PageIndex": v.bounded_int(page_index, "page_index", 1, 10_000),
             },
         )
         rows = data.get("results") or data.get("Results") or []
-        return {
+        out = {
             "count": data.get("count", data.get("Count", len(rows))),
             "page_index": page_index,
             "results": [summarize(r) for r in rows],
         }
+        return _mark(out, data)
 
     @server.tool(annotations=READ)
     async def get_item(item_id: int, include_description: bool = False) -> dict:
@@ -232,18 +314,22 @@ def build_server(
                     out[dst] = data[key]
         if include_description:
             out["description"] = data.get("descriptionOnly") or data.get("DescriptionOnly")
-        return out
+        return _mark(out, data)
 
     @server.tool(annotations=READ)
     async def list_my_listings(page_size: int = 25, page_index: int = 1) -> dict:
         """Your own items currently for sale (needs the account login)."""
         data = await get(
             "ItemsSelling",
-            {"PageSize": max(1, min(int(page_size), MAX_PAGE)), "PageIndex": max(1, page_index)},
+            {
+                "PageSize": v.bounded_int(page_size, "page_size", 1, MAX_PAGE),
+                "PageIndex": v.bounded_int(page_index, "page_index", 1, 10_000),
+            },
             auth=True,
         )
         rows = data.get("results") or data.get("Results") or []
-        return {"count": data.get("count", len(rows)), "results": [summarize(r) for r in rows]}
+        out = {"count": data.get("count", len(rows)), "results": [summarize(r) for r in rows]}
+        return _mark(out, data)
 
     if settings.allow_writes:
         _register_writes(server, api, access_token)
@@ -307,8 +393,56 @@ def _register_writes(server: MCPServer, api: ApiClient, access_token) -> None:
         return await preview_or_send(preview, confirm, lambda: send("POST", "Items", files=files))
 
 
+def create(env: Mapping[str, str] | None = None) -> MCPServer:
+    """Build the server from environment variables (demo mode if GUNSHOP_DEMO=1)."""
+    env = os.environ if env is None else env
+    if demo_enabled(env):
+        return build_server(Settings.demo_settings(env))
+    return build_server(Settings.from_env(env))
+
+
+def check(env: Mapping[str, str]) -> list:
+    demo = demo_enabled(env)
+    out = env_checks(ENV, env, demo=demo)
+    if demo:
+        return out
+    target = (env_str("GUNBROKER_ENV", "sandbox", env) or "sandbox").lower()
+    if target == "production":
+        out.append(Check("warn", "GUNBROKER_ENV=production: tools act on the real GunBroker.com."))
+    elif target == "sandbox":
+        out.append(Check("ok", "Using GunBroker's sandbox (safe to experiment)."))
+    user = env_str("GUNBROKER_USERNAME", None, env)
+    pw = env_str("GUNBROKER_PASSWORD", None, env)
+    if bool(user) != bool(pw):
+        out.append(
+            Check("error", "Set both GUNBROKER_USERNAME and GUNBROKER_PASSWORD, or neither.")
+        )
+    if env_flag("GUNBROKER_ALLOW_WRITES", env):
+        out.append(Check("warn", "Listing-management tools are ON. Each still needs confirm=true."))
+        if not (user and pw):
+            out.append(
+                Check(
+                    "error",
+                    "GUNBROKER_ALLOW_WRITES=1 needs GUNBROKER_USERNAME and GUNBROKER_PASSWORD.",
+                )
+            )
+    return out
+
+
+SPEC = ServerSpec(
+    name="gunbroker",
+    script="gunbroker-mcp",
+    summary="Search GunBroker.com listings; manage your own (unofficial).",
+    env=ENV,
+    create=create,
+    check=check,
+    smoke_tool="search_listings",
+    smoke_args={"keywords": "Demo 1", "page_size": 5},
+)
+
+
 def main(argv: list | None = None) -> int:
-    return serve("gunbroker-mcp", build_server, argv)
+    return serve("gunbroker-mcp", create, argv, spec=SPEC)
 
 
 if __name__ == "__main__":

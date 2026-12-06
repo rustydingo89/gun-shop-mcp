@@ -1,0 +1,5 @@
+Item #,UPC,Brand,Model,Desc,Category,Qty,Dealer,MSRP,MAP
+EW-1001,000000000017,Example Arms,Demo 1,Example Arms Demo 1 9mm pistol (FAKE),Pistols,4,100.00,199.00,179.00
+EW-1002,000000000024,Example Arms,Demo 2,Example Arms Demo 2 .22 LR rifle (FAKE),Rifles,2,80.00,149.00,
+EW-1003,000000000031,Sample Optics,Dot 1,Sample Optics Dot 1 red dot (FAKE),Optics,0,40.00,89.00,79.00
+EW-0999,000000000062,Example Arms,Demo 0,Example Arms Demo 0 discontinued (FAKE),Pistols,1,90.00,179.00,

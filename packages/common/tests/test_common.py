@@ -22,8 +22,11 @@ def test_env_helpers():
     assert env_flag("FLAG", env=env)
     assert not env_flag("MISSING", env=env)
     assert require_env("A", env=env) == "x"
-    with pytest.raises(ConfigError, match="Set the B environment variable"):
-        require_env("B", env=env)
+    with pytest.raises(ConfigError, match="B is not set") as exc:
+        require_env("B", env=env, what="the thing")
+    msg = str(exc.value)
+    assert "the thing" in msg and '"env" block' in msg and "GUNSHOP_DEMO=1" in msg
+    assert exc.value.variable == "B"
 
 
 def test_redact_values_and_headers():

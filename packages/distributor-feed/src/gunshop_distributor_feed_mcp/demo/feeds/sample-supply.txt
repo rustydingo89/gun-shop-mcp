@@ -1,0 +1,4 @@
+Sample Supply inventory export (FAKE DATA)
+sku|upc|mfr|desc|onhand|price|retail|map_price
+SS-77|000000000017|Example Arms|Demo 1 9mm pistol (FAKE)|3|$104.50|$199.00|$179.00
+SS-78|000000000055|Mock Holsters|Mock IWB holster (FAKE)|40|$12.00|$29.99|

@@ -85,7 +85,7 @@ def test_settings_need_explicit_prefixed_vars():
     # A generic FASTBOUND_API_KEY is deliberately ignored.
     with pytest.raises(ConfigError, match="FASTBOUND_MCP_API_KEY"):
         Settings.from_env({"FASTBOUND_MCP_ACCOUNT": "00000", "FASTBOUND_API_KEY": "x"})
-    with pytest.raises(ConfigError, match="numeric"):
+    with pytest.raises(ConfigError, match="digits only"):
         Settings.from_env({**FAKE_ENV, "FASTBOUND_MCP_ACCOUNT": "abc"})
     assert Settings.from_env(FAKE_ENV).allow_writes is False
 

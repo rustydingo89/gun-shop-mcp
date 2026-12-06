@@ -9,18 +9,37 @@ they live so they cannot drift apart:
   preview of exactly what it would send, and sends nothing.
 * Credentials come only from environment variables, are never echoed back in
   tool output or errors, and are redacted from error text.
+* A missing setting is a clear message naming the variable, never a traceback.
+* ``GUNSHOP_DEMO=1`` (or ``--demo``) runs any server on built-in fake data.
 """
 
-from .config import ConfigError, env_flag, env_str, require_env
-from .http import ApiClient, ApiError
+from ._version import __version__
+from .config import (
+    DEMO_ENV,
+    ConfigError,
+    EnvVar,
+    demo_enabled,
+    env_flag,
+    env_str,
+    require_env,
+)
+from .doctor import Check, ServerSpec
+from .http import ApiClient, ApiError, RateLimiter
 from .runner import serve
 from .safety import WritePreview, preview_or_send, redact
 
 __all__ = [
+    "DEMO_ENV",
     "ApiClient",
     "ApiError",
+    "Check",
     "ConfigError",
+    "EnvVar",
+    "RateLimiter",
+    "ServerSpec",
     "WritePreview",
+    "__version__",
+    "demo_enabled",
     "env_flag",
     "env_str",
     "preview_or_send",
@@ -28,5 +47,3 @@ __all__ = [
     "require_env",
     "serve",
 ]
-
-__version__ = "0.1.0"

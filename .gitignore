@@ -6,7 +6,6 @@ __pycache__/
 *.egg-info/
 dist/
 build/
-uv.lock
 # Never commit real data or credentials.
 .env
 *.env
@@ -14,6 +13,8 @@ uv.lock
 /data/
 feeds/
 !packages/distributor-feed/examples/feeds/
+!packages/distributor-feed/src/gunshop_distributor_feed_mcp/demo/feeds/
 # Real ATF data is never committed. The synthetic test fixture is tracked.
 *-ffl-list.csv
 !packages/atf-ffl/tests/fixtures/*-ffl-list.csv
+!packages/atf-ffl/src/gunshop_atf_ffl_mcp/demo/demo-ffl-list.csv

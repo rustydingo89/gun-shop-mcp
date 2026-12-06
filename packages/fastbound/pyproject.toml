@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "gunshop-fastbound-mcp"
-version = "0.1.0"
+version = "0.2.0"
 description = "Read-first MCP server for the FastBound A&D API (unofficial)."
 requires-python = ">=3.10"
 license = { text = "MIT" }

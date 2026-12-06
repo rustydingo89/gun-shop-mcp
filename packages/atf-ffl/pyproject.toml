@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "gunshop-atf-ffl-mcp"
-version = "0.1.0"
+version = "0.2.0"
 description = "MCP server for the public ATF FFL list (wraps the ffl-lookup library)."
 requires-python = ">=3.10"
 license = { text = "MIT" }
@@ -15,10 +15,15 @@ atf-ffl-mcp = "gunshop_atf_ffl_mcp.server:main"
 
 [tool.uv.sources]
 gunshop-mcp-common = { workspace = true }
-ffl-lookup = { git = "https://github.com/rustydingo89/ffl-lookup", branch = "main" }
+ffl-lookup = { git = "https://github.com/rustydingo89/ffl-lookup", tag = "v0.1.0" }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/gunshop_atf_ffl_mcp"]
+# The demo data matches .gitignore patterns for real data, so include it explicitly.
+artifacts = ["src/gunshop_atf_ffl_mcp/demo/**"]
 
 [tool.hatch.metadata]
 allow-direct-references = true
+
+[tool.hatch.build.targets.sdist]
+artifacts = ["src/gunshop_atf_ffl_mcp/demo/**"]

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "gunshop-distributor-feed-mcp"
-version = "0.1.0"
+version = "0.2.0"
 description = "MCP server that parses distributor inventory and price feeds (CSV over file, HTTPS or FTP)."
 requires-python = ">=3.10"
 license = { text = "MIT" }
@@ -18,3 +18,8 @@ gunshop-mcp-common = { workspace = true }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/gunshop_distributor_feed_mcp"]
+# The demo data matches .gitignore patterns for real data, so include it explicitly.
+artifacts = ["src/gunshop_distributor_feed_mcp/demo/**"]
+
+[tool.hatch.build.targets.sdist]
+artifacts = ["src/gunshop_distributor_feed_mcp/demo/**"]
