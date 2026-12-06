@@ -11,7 +11,7 @@ permissions:
 jobs:
   lint-and-test:
     name: Python ${{ matrix.python }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -21,8 +21,17 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: ${{ matrix.python }}
-      - run: uv sync --all-packages
+      - run: uv sync --all-packages --locked
       - name: Lint
         run: uv run ruff check . && uv run ruff format --check .
       - name: Tests
         run: uv run pytest
+      - name: Doctor in demo mode
+        run: uv run gun-shop-mcp doctor --demo
+      - name: Every server over real stdio
+        run: uv run python scripts/stdio_smoke.py
+      - name: Shipped client configs
+        run: |
+          for f in examples/clients/*.demo.json; do
+            uv run python scripts/stdio_smoke.py --config "$f"
+          done
