@@ -1,0 +1,36 @@
+# Copy to .github/workflows/ci.yml to enable (the token used to create this repo could not
+# write workflow files). While ffl-lookup is private, add a repo secret FFL_LOOKUP_TOKEN with
+# read access to it; once it is public the secret is not needed.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-test:
+    name: Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    env:
+      FFL_LOOKUP_TOKEN: ${{ secrets.FFL_LOOKUP_TOKEN }}
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.11', '3.12', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Allow fetching ffl-lookup
+        if: ${{ env.FFL_LOOKUP_TOKEN != '' }}
+        run: git config --global url."https://x-access-token:${FFL_LOOKUP_TOKEN}@github.com/".insteadOf "https://github.com/"
+      - run: uv sync --all-packages
+      - name: Lint
+        run: uv run ruff check . && uv run ruff format --check .
+      - name: Tests
+        run: uv run pytest
