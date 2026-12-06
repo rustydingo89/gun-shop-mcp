@@ -1,5 +1,7 @@
 # gun-shop-mcp
 
+[![CI](https://github.com/rustydingo89/gun-shop-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/rustydingo89/gun-shop-mcp/actions/workflows/ci.yml)
+
 Open-source [MCP](https://modelcontextprotocol.io) servers for running a small gun shop with an
 AI assistant: Grok Bot or any other MCP client. Each server is its own small Python package,
 built on the official MCP Python SDK. All of them work over stdio and streamable HTTP.
