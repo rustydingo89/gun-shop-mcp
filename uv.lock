@@ -13,6 +13,7 @@ resolution-markers = [
 [manifest]
 members = [
     "gun-shop-mcp",
+    "gun-shop-mcp-workspace",
     "gunshop-atf-ffl-mcp",
     "gunshop-distributor-feed-mcp",
     "gunshop-fastbound-mcp",
@@ -291,6 +292,27 @@ source = { git = "https://github.com/rustydingo89/ffl-lookup?tag=v0.2.0#66961aec
 
 [[package]]
 name = "gun-shop-mcp"
+version = "0.2.0"
+source = { editable = "packages/bundle" }
+dependencies = [
+    { name = "gunshop-atf-ffl-mcp" },
+    { name = "gunshop-distributor-feed-mcp" },
+    { name = "gunshop-fastbound-mcp" },
+    { name = "gunshop-gunbroker-mcp" },
+    { name = "gunshop-mcp-common" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "gunshop-atf-ffl-mcp", editable = "packages/atf-ffl" },
+    { name = "gunshop-distributor-feed-mcp", editable = "packages/distributor-feed" },
+    { name = "gunshop-fastbound-mcp", editable = "packages/fastbound" },
+    { name = "gunshop-gunbroker-mcp", editable = "packages/gunbroker" },
+    { name = "gunshop-mcp-common", editable = "packages/common" },
+]
+
+[[package]]
+name = "gun-shop-mcp-workspace"
 version = "0.2.0"
 source = { virtual = "." }
 

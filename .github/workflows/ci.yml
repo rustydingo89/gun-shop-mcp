@@ -54,5 +54,9 @@ jobs:
           uv venv "$RUNNER_TEMP/venv"
           VIRTUAL_ENV="$RUNNER_TEMP/venv" uv pip install --no-sources \
             --find-links dist --find-links "$RUNNER_TEMP/ffl" \
-            gunshop-atf-ffl-mcp gunshop-fastbound-mcp gunshop-gunbroker-mcp gunshop-distributor-feed-mcp
+            gun-shop-mcp
+          "$RUNNER_TEMP/venv/bin/gun-shop-mcp" list
           "$RUNNER_TEMP/venv/bin/gun-shop-mcp" doctor --demo
+          for cmd in atf-ffl-mcp fastbound-mcp gunbroker-mcp distributor-feed-mcp; do
+            "$RUNNER_TEMP/venv/bin/$cmd" --version
+          done

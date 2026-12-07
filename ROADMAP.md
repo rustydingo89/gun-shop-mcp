@@ -7,11 +7,9 @@ to PyPI and any live call to a real FastBound or GunBroker account are the maint
 ## Now (next week)
 
 - **Publish to PyPI** after ffl-lookup, once the maintainer approves (see
-  [docs/releasing.md](docs/releasing.md)), as v0.2.1. Then add `uvx` install lines and a
-  `gun-shop-mcp config --uvx` mode, so a shop can connect a client without cloning the repo.
-- **Decide on one install name.** Today it is five packages. A small `gun-shop-mcp`
-  meta-package that pulls in all four servers would make `pip install gun-shop-mcp` work
-  (needs a sixth PyPI name; see the release notes).
+  [docs/releasing.md](docs/releasing.md)), as v0.2.1 (tag only then). Then add `uvx`
+  install lines and a `gun-shop-mcp config --uvx` mode, so a shop can connect a client
+  without cloning the repo.
 
 ## Next
 
@@ -27,6 +25,9 @@ to PyPI and any live call to a real FastBound or GunBroker account are the maint
 
 ## Done this week (Dec 6–10, 2026)
 
-- All five packages ready for PyPI, not published: metadata, absolute README links,
-  `uv build --all-packages` plus `twine check --strict`, a clean-venv install from the built
-  wheels in CI, and a switched-off trusted-publishing workflow.
+- All five server and common packages ready for PyPI, not published: metadata, absolute
+  README links, `uv build --all-packages` plus `twine check --strict`, a clean-venv install
+  from the built wheels in CI, and a switched-off trusted-publishing workflow.
+- A `gun-shop-mcp` bundle package (`packages/bundle`) so `pip install gun-shop-mcp` pulls
+  in all four servers plus common. Wired into CI and into the release workflow (bundle
+  uploads after the others, still off). Not published.

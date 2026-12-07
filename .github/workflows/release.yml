@@ -6,11 +6,15 @@ name: Release to PyPI
 #   1. create the PyPI projects' trusted publishers (owner rustydingo89, repo
 #      gun-shop-mcp, workflow release.yml, environment pypi; on
 #      test.pypi.org the same with environment testpypi), see
-#      docs/releasing.md;
+#      docs/releasing.md — include the gun-shop-mcp bundle as well as the
+#      five server/common packages;
 #   2. create the "pypi" and "testpypi" environments in this repo's settings (with a required
 #      reviewer, so every upload waits for a human click);
 #   3. set the repository variable PYPI_PUBLISH_ENABLED to "true".
 # Until step 3, a manual run only builds and checks the packages.
+#
+# When enabled, the five server/common packages are uploaded first, then the
+# gun-shop-mcp bundle (which depends on them).
 #
 # To publish on version tags later, add:
 #   push:
@@ -41,13 +45,23 @@ jobs:
         run: uv build --all-packages -o dist
       - name: Check metadata and README rendering
         run: uvx twine check --strict dist/*
+      - name: Split the bundle from the other packages
+        run: |
+          mkdir -p dist-servers dist-bundle
+          mv dist/gun_shop_mcp-* dist-bundle/
+          mv dist/* dist-servers/
+          ls -1 dist-servers dist-bundle
       - uses: actions/upload-artifact@v4
         with:
-          name: dist
-          path: dist/
+          name: dist-servers
+          path: dist-servers/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-bundle
+          path: dist-bundle/
 
   publish:
-    name: Upload to ${{ inputs.target }}
+    name: Upload servers and common to ${{ inputs.target }}
     needs: build
     if: vars.PYPI_PUBLISH_ENABLED == 'true'
     runs-on: ubuntu-24.04
@@ -59,9 +73,31 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: dist
+          name: dist-servers
           path: dist/
-      - name: Upload (trusted publishing)
+      - name: Upload servers and common (trusted publishing)
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
+          packages-dir: dist/
+          repository-url: ${{ inputs.target == 'testpypi' && 'https://test.pypi.org/legacy/' || 'https://upload.pypi.org/legacy/' }}
+
+  publish-bundle:
+    name: Upload gun-shop-mcp bundle to ${{ inputs.target }}
+    needs: publish
+    if: vars.PYPI_PUBLISH_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    environment:
+      name: ${{ inputs.target }}
+      url: ${{ inputs.target == 'pypi' && 'https://pypi.org/project/gun-shop-mcp/' || 'https://test.pypi.org/project/gun-shop-mcp/' }}
+    permissions:
+      id-token: write  # trusted publishing: no API token is stored anywhere
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-bundle
+          path: dist/
+      - name: Upload the bundle after its dependencies (trusted publishing)
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/
           repository-url: ${{ inputs.target == 'testpypi' && 'https://test.pypi.org/legacy/' || 'https://upload.pypi.org/legacy/' }}

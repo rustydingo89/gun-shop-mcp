@@ -1,0 +1,51 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "gun-shop-mcp"
+version = "0.2.0"
+description = "Install all four gun-shop-mcp servers plus the shared helpers in one step."
+requires-python = ">=3.10"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "rustydingo89" }]
+keywords = ["mcp", "model-context-protocol", "ffl", "gun-shop", "firearms"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Other Audience",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Office/Business",
+]
+dependencies = [
+  "gunshop-mcp-common>=0.2,<0.3",
+  "gunshop-atf-ffl-mcp>=0.2,<0.3",
+  "gunshop-fastbound-mcp>=0.2,<0.3",
+  "gunshop-gunbroker-mcp>=0.2,<0.3",
+  "gunshop-distributor-feed-mcp>=0.2,<0.3",
+]
+
+[project.urls]
+Homepage = "https://github.com/rustydingo89/gun-shop-mcp"
+Documentation = "https://github.com/rustydingo89/gun-shop-mcp#readme"
+Source = "https://github.com/rustydingo89/gun-shop-mcp"
+Issues = "https://github.com/rustydingo89/gun-shop-mcp/issues"
+Changelog = "https://github.com/rustydingo89/gun-shop-mcp/blob/main/CHANGELOG.md"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gun_shop_mcp"]
+
+[tool.uv.sources]
+gunshop-mcp-common = { workspace = true }
+gunshop-atf-ffl-mcp = { workspace = true }
+gunshop-fastbound-mcp = { workspace = true }
+gunshop-gunbroker-mcp = { workspace = true }
+gunshop-distributor-feed-mcp = { workspace = true }

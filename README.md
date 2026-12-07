@@ -65,19 +65,22 @@ uv sync --all-packages
 uv run gun-shop-mcp list
 ```
 
-Or with pip, one server at a time (Python 3.10+):
+Or with pip, all four servers plus the shared helpers in one step (Python 3.10+):
 
 ```bash
-pip install ./packages/common ./packages/distributor-feed
-distributor-feed-mcp --help
+pip install ./packages/bundle
+gun-shop-mcp list
 ```
+
+Or one server at a time: `pip install ./packages/common ./packages/distributor-feed`.
 
 atf-ffl also needs its library, pinned to the release these servers are tested with:
 `pip install "git+https://github.com/rustydingo89/ffl-lookup@v0.2.0"`. With `uv pip`, add
 `--no-sources` so it does not apply the workspace's own source settings.
 
-Not on PyPI yet. The packages are ready for it (see [docs/releasing.md](docs/releasing.md)),
-and the plan is in [ROADMAP.md](ROADMAP.md).
+Not on PyPI yet. When it is, `pip install gun-shop-mcp` will do the same as installing the
+bundle above. The packages are ready (see [docs/releasing.md](docs/releasing.md)); publishing
+is the maintainer's call. The plan is in [ROADMAP.md](ROADMAP.md).
 
 ## Run and check
 

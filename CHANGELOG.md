@@ -12,6 +12,9 @@
   maintainer enables it. See [docs/releasing.md](docs/releasing.md).
 - CI builds every package, runs `twine check --strict`, and installs the servers from the
   built wheels in a clean venv (like a PyPI user would) before running `doctor --demo`.
+- A `gun-shop-mcp` bundle package (`packages/bundle`) installs all four servers plus
+  common in one step. The (still disabled) release workflow uploads the five server and
+  common packages first, then the bundle. CI now installs that bundle from the built wheels.
 
 ## 0.2.0 - 2026-12-06
 
